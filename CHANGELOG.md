@@ -1,0 +1,118 @@
+# Changelog
+
+## 0.8.0 — M7 Contact Centre & Agent Workspace
+- Added tenant-scoped contact-centre queues with channel and routing-strategy configuration.
+- Added agent registration, presence states and concurrency metadata.
+- Added queue-to-agent membership records.
+- Added multi-channel interaction records, priority, assignment, status transitions, dispositions and notes.
+- Added interaction event history and operational summary endpoint.
+- Added role-based permissions for agents, supervisors and contact-centre administrators.
+- Added Contact Centre & Agent Workspace portal panel.
+- Kept call execution and channel connectivity separate: these workflows do not originate or receive live carrier calls.
+
+
+## 0.4.0 — M3 Wallet & Billing
+
+- Added shared tenant wallet and customer prepaid balance.
+- Added balanced double-entry journal with immutable journal entries and lines.
+- Added payment intents with idempotency protection.
+- Added provider reconciliation workflow; pending payments are not credited until reconciliation succeeds.
+- Added refund data model for controlled future refund processing.
+- Added pricing-plan and tariff data model without inventing telecom prices.
+- Added usage metering and atomic wallet deductions.
+- Added insufficient-balance protection and negative-wallet prevention.
+- Added billing summary, wallet transaction, payment and usage APIs.
+- Added tenant-scoped wallet/billing permissions.
+- Added Aurora billing dashboard to the existing portal.
+- Preserved M2 authentication, organisation switching and tenant isolation.
+
+## 0.3.0 — M2 Authentication
+
+- Customer registration, login, secure sessions, organisations and tenant-scoped RBAC.
+
+## 0.5.0 — M4 SMS Engine
+- Added tenant-scoped contacts, contact groups and consent tracking.
+- Added sender ID submission workflow.
+- Added SMS campaigns and message lifecycle tracking.
+- Added provider registry and local mock provider.
+- Added delivery receipt/webhook processing.
+- Added SMS permissions and audit coverage.
+- No live carrier connectivity is claimed.
+
+
+## M8 — Omnichannel Customer Threads (v0.9.0)
+- Added tenant-scoped customer profiles and channel identities.
+- Added unified conversations, message history, status/priority/assignment updates and audit events.
+- Added omnichannel summary and portal inbox/customer workflows.
+- Added permission codes and migration `008_omnichannel_customer_threads.sql`.
+- Replies are recorded locally; provider submission and delivery receipts are not enabled.
+
+
+## M9 — IVR & Call Flows (v1.0.0)
+
+- Added tenant-scoped IVR flows with draft definitions and immutable published versions.
+- Added validation for node types, unique identifiers, start node and graph references.
+- Added DTMF menu routing and deterministic simulation with persisted execution traces.
+- Added queue, transfer, voicemail and hang-up action nodes as workflow handoff foundations.
+- Added IVR permissions, audit events and portal flow library/simulator panel.
+- No live carrier media, SIP execution, audio playback or real call transfer is claimed.
+
+
+## M10 — Reseller and white-label (Stage 11, v1.1.0)
+- Added reseller application lifecycle and Platform Owner review controls.
+- Added reseller customer tenant onboarding for existing registered users, with tenant-isolated linkage.
+- Added service price-rule configuration with integer minor-unit validation and cost-floor enforcement.
+- Added white-label brand metadata and custom-domain fields with explicit verification/activation limitations.
+- Added reseller summary, permissions, audit events and migration `010_reseller_white_label.sql`.
+- Price rules are not yet connected to live usage rating; wallet transfers, sub-reseller hierarchy and invoices/statements remain outstanding.
+
+## M11 — Security and Performance (v1.2.0)
+
+- Added request IDs, configurable exact-origin CORS allow-list, bounded JSON bodies and API burst limits.
+- Added configurable PostgreSQL pool and query timeouts.
+- Added security-event storage, security/audit permissions, append-only audit protection and tenant-oriented query indexes.
+- Added M11 implementation notes and release verification with explicit outstanding production gates.
+
+## M11 Candidate v13 — Verified execution (v1.2.1)
+
+First candidate executed end-to-end against PostgreSQL 16. See `V13_VERIFICATION_REPORT.md`.
+
+### Fixed
+- Build: `@types/express` pinned to v4 to match Express 4; `writeAudit` accepts `Pool | PoolClient`; `asyncRoute` passes `next` (previously the shared rate limiter would have returned 503 for every API request); tenant-context typing.
+- Migrations: `pgcrypto` now installed by the administrator in `bootstrap_roles.sql` (migration 001 failed); migration 003 `ON CONFLICT` now matches its partial unique index (migration 003 failed).
+- Tenant context: `pool.connect(callback)` passthrough (every unscoped query hung); pooled clients are restored on release so tenant context cannot leak to the next request.
+- New migration `015_tenant_provisioning_security_definer.sql`: wallet provisioning works under RLS (registration/organisation creation returned 500).
+- Backups: dedicated read-only `ucp_backup_reader` group / `ucp_backup` BYPASSRLS login; checksum files use relative names.
+- Local setup: docker init mounts `bootstrap_roles.sql` and `database/dev-init/02-dev-logins.sql`; root `.env` is loaded by the API, migrations, Vitest and Vite; new `npm run db:harden`, `db:verify`, `db:setup` (no psql needed on Windows).
+- Portal: accessible auth form labels, organisation role shown, duplicate status message removed, health check uses `VITE_API_URL`.
+- Stale CSRF test corrected.
+
+### Added
+- Committed `package-lock.json` (lockfile v3).
+- 13 PostgreSQL integration tests (auth lifecycle, refresh reuse, logout, CSRF/origin, tenant isolation, organisation switching, RBAC, session ownership, payment idempotency, two-replica rate limiting).
+- `tests/db/verify_security.sql` (C1–C6) and `tests/db/verify_audit_owner.sql` (C7).
+- `tests/dr/run-local-drill.sh` encrypted backup/restore drill with tamper, row-count, security and login checks.
+- `tests/browser/auth_flow.py` Chrome/Playwright authentication and mobile-overflow test.
+- CI workflow provisions PostgreSQL and runs the full sequence (not yet run on GitHub).
+- Windows runner updated for docker, committed lockfile and `db:setup` (not yet run on Windows).
+- Evidence logs and screenshots in `tests/v13-evidence/`.
+
+## M11 Candidate v14 — Account security / G09 (v1.3.0)
+
+See `V14_ACCOUNT_SECURITY_REPORT.md`.
+
+### Added
+- Email verification with single-use 24-hour links; unverified accounts limited to verification routes (`403 email_verification_required`); resend with rate limit.
+- Password reset (30-minute single-use links, no account enumeration, per-address and per-IP limits, all sessions revoked, MFA never bypassed) and authenticated password change.
+- TOTP two-step sign-in (RFC 6238): QR/manual enrolment, 5-minute single-use login challenge with 5-attempt lock, replay protection, AES-256-GCM encrypted secrets, 10 hashed single-use recovery codes, regenerate and disable flows, notification emails, audit events.
+- Email adapter: `outbox` (local/tests; console in development) and `smtp` (nodemailer); production refuses `outbox` and validates email/MFA/HTTPS settings.
+- Migration `016_account_security.sql`.
+- Portal: verify-email banner, verification and reset links, forgot-password, MFA challenge with recovery-code option, Account Security panel (enable/disable MFA, QR, recovery codes download, change password); referrer policy; tokens removed from the URL.
+- Tests: `account-crypto.test.ts` (RFC 6238 vectors), `account-security.db.test.ts` (18), `email-smtp.test.ts` (local SMTP server), `tests/browser/account_security_flow.py` (18 Chrome checks).
+
+### Changed
+- Login returns `{ mfaRequired, challengeToken }` without cookies when MFA is on; `/api/v1/auth/mfa/verify` completes sign-in.
+- Registration response includes `verificationEmailSent`; `user` objects include `emailVerified` and `mfaEnabled`.
+- Vitest 2 → 5; nodemailer 10. `npm audit`: 0 vulnerabilities.
+- Backup drill seeds a verified user.
+

@@ -1,0 +1,33 @@
+# Testing guide (v14)
+
+All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
+
+| What | Command | Needs |
+|---|---|---|
+| Migrate, harden roles, DB security checks C1–C6 | `npm run db:setup` | Docker Postgres |
+| Typecheck API and web | `npm run typecheck` | none |
+| Unit, API and integration tests | `npm test` | `npm run db:setup` done first |
+| Production build | `npm run build` | none |
+| Owner audit check C7 | `psql -h localhost -U ucp_migrator -d ucp_dev -f tests/db/verify_audit_owner.sql` (password in `.env.example`) | psql, or `docker exec -i ucp-postgres psql -U ucp_migrator -d ucp_dev < tests/db/verify_audit_owner.sql` |
+| Backup and restore drill | `bash tests/dr/run-local-drill.sh` with `ADMIN_URL`, `SOURCE_DB`, `BACKUP_URL`, `API_URL_TEMPLATE` set (see the script header) | bash, age, pg_dump and pg_restore (WSL or Linux) |
+| Browser auth test | `npm run dev` in one terminal, then `python tests/browser/auth_flow.py` in another | `pip install playwright` and `python -m playwright install chromium` |
+| Browser account-security test (verification, MFA, reset) | `npm run dev`, then `python tests/browser/account_security_flow.py` | As above, plus `psql` on PATH to read the local email outbox |
+| Windows one-shot runner | `powershell -ExecutionPolicy Bypass -File .\scripts\run-m11-local-gates.ps1` | Docker Desktop |
+
+## Important rules
+- The tests connect with `DATABASE_URL`, which must be the restricted `ucp_api` login. Running them as a superuser or table owner bypasses row-level security and makes the isolation tests meaningless. Check C1 fails deliberately in that case.
+- Integration tests create uniquely named users and organisations. They do not clean up after themselves, so use a dev or test database only.
+- Migrations are re-runnable, but from v13 on they must be treated as immutable. Add new numbered files for changes.
+- The G09 tests read verification and reset links from the `email_outbox` table, so they need `EMAIL_TRANSPORT=outbox`, which is the default outside production.
+- `test/helpers.ts` clears only the IP-keyed limiter windows before the DB test files run, because every request comes from 127.0.0.1. Per-account limits are still asserted.
+
+## Test inventory (v14: 61 automated tests)
+| File | Tests | Needs DB |
+|---|---|---|
+| `app.test.ts` | 10 | yes |
+| `auth.test.ts` / `tenant-context.test.ts` | 3 / 1 | no |
+| `account-crypto.test.ts` (RFC 6238 vectors, encryption, codes) | 12 | no |
+| `email-smtp.test.ts` (local SMTP server, production guards) | 4 | no |
+| `integration.db.test.ts` (v13: auth lifecycle, tenant isolation, rate limits) | 13 | yes |
+| `account-security.db.test.ts` (v14: verification, reset, change, MFA) | 18 | yes |
+

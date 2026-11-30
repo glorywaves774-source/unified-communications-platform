@@ -1,0 +1,56 @@
+name: Verify (install, typecheck, database, tests, build)
+
+# NOTE: this workflow mirrors the sequence executed and evidenced locally for
+# candidate v13 (see V13_VERIFICATION_REPORT.md). The workflow file itself has
+# not yet been executed on GitHub Actions.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ucp
+          POSTGRES_PASSWORD: ucp_dev_password
+          POSTGRES_DB: ucp_dev
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ucp -d ucp_dev"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGPASSWORD: ucp_dev_password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Require committed workspace lockfile
+        run: test -s package-lock.json
+      - name: Provision roles exactly as the local docker container does
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U ucp -d ucp_dev -f database/operations/bootstrap_roles.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U ucp -d ucp_dev -f database/dev-init/02-dev-logins.sql
+      - name: Environment
+        run: cp .env.example .env
+      - name: Install exact locked dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Migrate, harden roles, verify database security (C1-C6)
+        run: npm run db:setup
+      - name: Audit append-only check as owner (C7)
+        run: PGPASSWORD=ucp_migrator_dev_password psql -v ON_ERROR_STOP=1 -h localhost -U ucp_migrator -d ucp_dev -f tests/db/verify_audit_owner.sql
+      - name: Unit and integration tests (restricted runtime role)
+        run: npm test
+      - name: Build
+        run: npm run build

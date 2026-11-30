@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ucp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ucp
+      POSTGRES_PASSWORD: ucp_dev_password
+      POSTGRES_DB: ucp_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - ucp_postgres_data:/var/lib/postgresql/data
+      # First start only: create privilege groups, pgcrypto and dev logins (see database/dev-init).
+      - ./database/operations/bootstrap_roles.sql:/docker-entrypoint-initdb.d/01-bootstrap_roles.sql:ro
+      - ./database/dev-init/02-dev-logins.sql:/docker-entrypoint-initdb.d/02-dev-logins.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ucp -d ucp_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    container_name: ucp-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - ucp_redis_data:/data
+    command: ["redis-server", "--appendonly", "yes"]
+volumes:
+  ucp_postgres_data:
+  ucp_redis_data:
