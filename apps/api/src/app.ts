@@ -810,8 +810,14 @@ export function createApp(db:Pool=pool) {
   // Optional single-origin hosting: serve the built portal from the API (used by the online preview).
   const webDist=process.env.WEB_DIST_DIR?resolvePath(process.env.WEB_DIST_DIR):'';
   if(webDist&&existsSync(resolvePath(webDist,'index.html'))){
-    app.use(express.static(webDist,{index:'index.html',maxAge:'1h'}));
-    app.get(/^\/(?!api\/|health$|ready$|metrics$).*/,(_req,res)=>res.sendFile(resolvePath(webDist,'index.html')));
+    // index.html must always be revalidated so visitors get new releases immediately;
+    // fingerprinted files under /assets never change and can be cached for a year.
+    app.use(express.static(webDist,{index:'index.html',setHeaders:(res,filePath)=>{
+      if(filePath.endsWith('index.html')) res.setHeader('Cache-Control','no-cache');
+      else if(filePath.includes(`${'/'}assets${'/'}`)) res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+      else res.setHeader('Cache-Control','public, max-age=3600');
+    }}));
+    app.get(/^\/(?!api\/|health$|ready$|metrics$).*/,(_req,res)=>{res.setHeader('Cache-Control','no-cache');res.sendFile(resolvePath(webDist,'index.html'));});
   }
   app.use((_req,res)=>res.status(404).json({error:'not_found',message:'The requested endpoint does not exist.'}));
   return app;
