@@ -29,7 +29,17 @@ function required(name: string): string {
   if (!v || v.length < 3) { console.error(`[preview-setup] ${name} is not set.`); process.exit(1); }
   return v;
 }
-const adminUrl = required('DATABASE_ADMIN_URL');
+const serverAdminUrl = required('DATABASE_ADMIN_URL');
+// Optional: create and use a SEPARATE database inside an existing server (e.g. sharing another
+// project's Render instance). Only that new database is ever modified.
+const previewDb = process.env.PREVIEW_DATABASE_NAME || '';
+if (previewDb && !/^[a-z][a-z0-9_]{2,40}$/.test(previewDb)) { console.error('[preview-setup] PREVIEW_DATABASE_NAME must be lowercase letters, digits or _.'); process.exit(1); }
+const adminUrl = previewDb ? (() => { const u = new URL(serverAdminUrl); u.pathname = `/${previewDb}`; return u.toString(); })() : serverAdminUrl;
+// Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com); use it unless overridden.
+if (process.env.RENDER_EXTERNAL_URL) {
+  process.env.CORS_ORIGINS ||= process.env.RENDER_EXTERNAL_URL;
+  process.env.APP_BASE_URL ||= process.env.RENDER_EXTERNAL_URL;
+}
 const apiPassword = required('UCP_API_DB_PASSWORD');
 const migratorPassword = required('UCP_MIGRATOR_DB_PASSWORD');
 if (apiPassword.length < 24 || migratorPassword.length < 24) { console.error('[preview-setup] database passwords must be at least 24 characters.'); process.exit(1); }
@@ -59,6 +69,14 @@ function runNode(label: string, script: string, args: string[], env: Record<stri
 
 try {
   console.log('[preview-setup] starting database setup');
+  if (previewDb) {
+    const c = new pg.Client({ connectionString: serverAdminUrl, ssl: sslOption }); await c.connect();
+    try {
+      const exists = (await c.query('SELECT 1 FROM pg_database WHERE datname=$1', [previewDb])).rowCount;
+      if (!exists) { await c.query(`CREATE DATABASE ${previewDb}`); console.log(`[preview-setup] created separate database ${previewDb}`); }
+      else console.log(`[preview-setup] using existing separate database ${previewDb}`);
+    } finally { await c.end(); }
+  }
   await runSql(adminUrl, 'bootstrap roles', await sqlFile('database/operations/bootstrap_roles.sql'));
   // Logins are created by the admin login (CREATEROLE). PostgreSQL 16+ gives the creator ADMIN OPTION,
   // which lets it grant memberships. The admin also needs SET on ucp_owner for secure_roles.sql.
