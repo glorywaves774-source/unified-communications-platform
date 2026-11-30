@@ -54,3 +54,8 @@ footer{display:flex;justify-content:space-between;align-items:center;border-top:
 @media(max-width:900px){.compliance-layout,.compliance-tiles{grid-template-columns:1fr}}
 .compliance-item>.compliance-title,.compliance-item>.compliance-meta{width:100%;text-align:left;justify-content:flex-start}
 .compliance-item>.compliance-title{display:block}
+/* v16.1: make sign-in reachable from the top of the page */
+.nav-right{display:flex;align-items:center;gap:12px}
+.nav-signin{height:38px;padding:0 16px;font-size:12px}
+#account{scroll-margin-top:24px}
+@media(max-width:560px){.nav-right .environment{display:none}}

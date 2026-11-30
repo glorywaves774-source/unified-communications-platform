@@ -345,14 +345,14 @@ function App() {
     <nav className="nav glass">
       <a className="brand" href="#"><span className="brand-mark"><Zap size={19}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></a>
       <div className="nav-links"><a href="#platform">Platform</a><a href="#architecture">Architecture</a><a href="#status">Build status</a></div>
-      <span className="environment"><i/> DEVELOPMENT PREVIEW</span>
+      <div className="nav-right"><span className="environment"><i/> DEVELOPMENT PREVIEW</span><a className="button primary nav-signin" href="#account">Sign in</a></div>
     </nav>
     <section className="hero">
       <div className="hero-copy">
         <div className="eyebrow"><span/> GHANA-FIRST · AFRICA-READY</div>
         <h1>Every conversation.<br/><em>One platform.</em></h1>
         <p className="lead">A unified communications foundation for messaging, voice, cloud telephony and customer engagement — built to scale across Ghana and Africa.</p>
-        <div className="hero-actions"><a className="button primary" href="#platform">Explore platform <ArrowUpRight size={17}/></a><a className="button secondary" href="#architecture">View architecture</a></div>
+        <div className="hero-actions"><a className="button primary" href="#account">Sign in or create account <ArrowUpRight size={17}/></a><a className="button secondary" href="#platform">Explore platform</a></div>
         <div className="hero-foot"><span><ShieldCheck size={15}/> Security-led foundation</span><span><Activity size={15}/> Modular architecture</span></div>
       </div>
       <div className="orbital">
