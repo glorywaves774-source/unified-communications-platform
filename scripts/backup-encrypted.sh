@@ -14,3 +14,8 @@ pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL" | age -r "$AGE_RECIP
 test -s "$tmp" && mv "$tmp" "$file" && chmod 600 "$file"
 ( cd "$BACKUP_DIR" && sha256sum "$(basename "$file")" > "$(basename "$file").sha256" )  # relative name: still verifiable after an offsite copy
 echo "Encrypted backup created: $file"
+# Optional dead-man switch (e.g. Healthchecks.io, Better Stack heartbeat, Cronitor): ping only after
+# success, so an alert fires when backups STOP arriving. The URL is a secret; keep it out of logs.
+if [[ -n "${BACKUP_HEARTBEAT_URL:-}" ]]; then
+  curl -fsS -m 15 --retry 3 -o /dev/null "$BACKUP_HEARTBEAT_URL" || echo "Warning: backup heartbeat ping failed" >&2
+fi

@@ -1,4 +1,4 @@
-# Testing guide (v15)
+# Testing guide (v16)
 
 All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
 
@@ -28,7 +28,15 @@ All commands run from the repository root. They need PostgreSQL to be running (`
 | Load test | `npm run build`, then start the API with `API_RATE_LIMIT_PER_MINUTE=1000000` (`npm run start --workspace @ucp/api`), then `node tests/load/run-load.mjs http://127.0.0.1:4100 15 50` |
 | Accessibility audit | `npm run dev`, then `python tests/browser/a11y_audit.py` |
 
-## Test inventory (v15: 68 automated tests; v14 table below plus `db-outage.db.test.ts` 4 and `concurrency.db.test.ts` 3)
+## v16 additions
+| What | Command |
+|---|---|
+| Metrics and compliance API tests | part of `npm test` |
+| Compliance browser test | start the dev server with `PLATFORM_OWNER_EMAIL=<new address>` and `API_RATE_LIMIT_PER_MINUTE=5000`, then `OWNER_EMAIL=<same address> python tests/browser/compliance_flow.py` |
+
+Running several browser suites back to back from one machine trips the platform's own per-IP limit (240 requests per minute). Start the dev server with `API_RATE_LIMIT_PER_MINUTE=5000` for test sessions.
+
+## Test inventory (v16: 75 automated tests, adding `metrics.test.ts` 2 and `compliance.db.test.ts` 5; v15: 68 automated tests; v14 table below plus `db-outage.db.test.ts` 4 and `concurrency.db.test.ts` 3)
 | File | Tests | Needs DB |
 |---|---|---|
 | `app.test.ts` | 10 | yes |

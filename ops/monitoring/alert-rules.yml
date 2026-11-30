@@ -1,0 +1,66 @@
+# Prometheus alerting rules for the UCP API (v16).
+# Scrape: GET https://<api-host>/metrics with header "Authorization: Bearer $METRICS_TOKEN".
+# Thresholds are starting points; tune them after observing real traffic.
+groups:
+  - name: ucp-availability
+    rules:
+      - alert: UcpApiDown
+        expr: up{job="ucp-api"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "UCP API is not answering /metrics"
+          runbook: "docs/MONITORING.md#ucpapidown"
+      - alert: UcpDatabaseUnreachable
+        expr: ucp_db_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "API instance cannot reach PostgreSQL (requests are failing closed with 503)"
+          runbook: "docs/MONITORING.md#ucpdatabaseunreachable"
+      - alert: UcpHigh5xxRate
+        expr: sum(rate(ucp_http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(ucp_http_requests_total[5m])), 0.001) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "More than 5% of API requests are failing with 5xx"
+          runbook: "docs/MONITORING.md#ucphigh5xxrate"
+  - name: ucp-performance
+    rules:
+      - alert: UcpSlowRequests
+        expr: histogram_quantile(0.99, sum by (le) (rate(ucp_http_request_duration_seconds_bucket{route!~"/health|/metrics"}[5m]))) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "p99 API latency above 1 second"
+          runbook: "docs/MONITORING.md#ucpslowrequests"
+      - alert: UcpDbPoolSaturated
+        expr: ucp_db_pool_waiting_requests > 5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Queries are queueing for database connections"
+          runbook: "docs/MONITORING.md#ucpdbpoolsaturated"
+  - name: ucp-security
+    rules:
+      - alert: UcpLoginAttackSuspected
+        expr: sum(rate(ucp_api_errors_total{code=~"invalid_credentials|rate_limited"}[5m])) * 60 > 60
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Unusual volume of failed or rate-limited sign-ins (possible credential stuffing)"
+          runbook: "docs/MONITORING.md#ucploginattacksuspected"
+      - alert: UcpMfaFailuresSpike
+        expr: sum(rate(ucp_api_errors_total{code=~"code_invalid|challenge_invalid"}[10m])) * 60 > 20
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Many failed two-step sign-in codes"
+          runbook: "docs/MONITORING.md#ucpmfafailuresspike"
+      - alert: UcpEmailDeliveryFailing
+        expr: ucp_email_delivery_failures_last_hour > 0
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Verification/reset emails are failing to send"
+          runbook: "docs/MONITORING.md#ucpemaildeliveryfailing"

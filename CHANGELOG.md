@@ -132,3 +132,17 @@ See `V15_RESILIENCE_LOAD_A11Y_REPORT.md`.
 - `secure_roles.sql` skips extension-owned functions (required on managed databases such as Render).
 - `.env.example` quotes `BRAND_NAME`.
 
+## M11 Candidate v16 — Monitoring and compliance register (v1.5.0)
+
+See `V16_MONITORING_COMPLIANCE_REPORT.md`.
+
+### Added
+- `GET /metrics` (Prometheus text, `METRICS_TOKEN` required), JSON request logs (`LOG_REQUESTS`), `ops/monitoring/alert-rules.yml`, `docs/MONITORING.md`, backup heartbeat (`BACKUP_HEARTBEAT_URL`).
+- Compliance register: migration `017_compliance_register.sql` (nine seeded requirements, approval constraints and evidence trigger), `/api/v1/admin/compliance*` endpoints (Platform Owner only, audited), portal Compliance panel.
+- Tests: `metrics.test.ts`, `compliance.db.test.ts`, `tests/browser/compliance_flow.py`.
+
+### Changed / fixed
+- Fonts bundled with the portal (@fontsource) instead of Google Fonts; fallback font stacks everywhere.
+- Compliance UI message persistence and list alignment.
+- Tests clean up the compliance records they create.
+

@@ -8,6 +8,8 @@ import { resolve as resolvePath } from 'node:path';
 import { installTenantRlsContext } from './tenant-context.js';
 import { mountAccountSecurity, type AccountSecurityHooks } from './account-security.js';
 import { assertEmailConfiguration } from './email.js';
+import { metricsMiddleware, metricsRoute } from './metrics.js';
+import { mountCompliance } from './compliance.js';
 import { authMiddleware, createAccessToken, createRefreshToken, hashOpaque, hashPassword, refreshExpiry, verifyPassword, writeAudit, requirePermission } from './auth.js';
 
 const { Pool: PgPool } = pg;
@@ -61,6 +63,7 @@ export function createApp(db:Pool=pool) {
     next();
   });
   app.use((req,res,next)=>{ const upstreamId=req.header('x-request-id'); const trustedUpstreamId=upstreamId && /^[a-zA-Z0-9._-]{8,80}$/.test(upstreamId) ? upstreamId : undefined; const requestId=crypto.randomUUID(); (req as any).requestId=requestId; if(trustedUpstreamId) (req as any).upstreamRequestId=trustedUpstreamId; res.setHeader('X-Request-ID',requestId); res.setHeader('X-Content-Type-Options','nosniff'); next(); });
+  app.use(metricsMiddleware());
   // Shared PostgreSQL fixed-window limiter. Unlike an in-process Map, counters are
   // atomic and shared by every API replica using the same database. Redis can later
   // replace this adapter without changing the public rate-limit contract.
@@ -91,12 +94,13 @@ export function createApp(db:Pool=pool) {
   }));
 
   app.get('/health',(_req,res)=>res.status(200).json({status:'ok',service:'unified-communications-api',stage:'M11-security-performance',liveTelecomConnectivity:false,timestamp:new Date().toISOString()}));
+  app.get('/metrics',metricsRoute(db));
   app.get('/ready',asyncRoute(async(_req,res)=>{
     let databaseConnected=false;
     try { await db.query('SELECT 1'); databaseConnected=true; } catch {}
     res.status(databaseConnected?200:503).json({status:databaseConnected?'ready':'not_ready',databaseConnected,redisConfigured:Boolean(process.env.REDIS_URL)});
   }));
-  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.4.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
+  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.5.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
 
   // Shared login-attempt guard: key includes a one-way hash of IP + normalised email.
   const loginGuard=(req:Request,res:express.Response,next:express.NextFunction)=>{
@@ -223,6 +227,7 @@ export function createApp(db:Pool=pool) {
 
   const authenticate=authMiddleware(db);
   accountSecurity=mountAccountSecurity(app,{db,asyncRoute,authenticate,completeLogin});
+  mountCompliance(app,db,authenticate,asyncRoute);
   app.post('/api/v1/auth/logout',authenticate,asyncRoute(async(req,res)=>{
     const client=await db.connect();
     try {
@@ -806,7 +811,7 @@ export function createApp(db:Pool=pool) {
   const webDist=process.env.WEB_DIST_DIR?resolvePath(process.env.WEB_DIST_DIR):'';
   if(webDist&&existsSync(resolvePath(webDist,'index.html'))){
     app.use(express.static(webDist,{index:'index.html',maxAge:'1h'}));
-    app.get(/^\/(?!api\/|health$|ready$).*/,(_req,res)=>res.sendFile(resolvePath(webDist,'index.html')));
+    app.get(/^\/(?!api\/|health$|ready$|metrics$).*/,(_req,res)=>res.sendFile(resolvePath(webDist,'index.html')));
   }
   app.use((_req,res)=>res.status(404).json({error:'not_found',message:'The requested endpoint does not exist.'}));
   return app;

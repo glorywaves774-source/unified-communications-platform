@@ -1,8 +1,10 @@
-# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v15
+# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v16
 
-Version 1.4.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
+Version 1.5.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
 
 > **Status: M11 remains OPEN – NOT APPROVED FOR PRODUCTION.** Candidate v13 is the first build that was actually installed, compiled, migrated, tested, built and backup/restore-drilled against a real PostgreSQL 16 database. That run found and fixed 13 defects. See `V13_VERIFICATION_REPORT.md` for exact evidence and the gates that remain open.
+>
+> **v16** adds in-platform monitoring (`/metrics`, JSON logs, alert rules, runbook) and the **compliance register** for the Platform Owner (NCA, DPC, carrier and payment approvals, tracked with evidence; nothing can be marked approved without it). Fonts are now served by the platform itself. 75/75 tests. See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 >
 > **v15** adds a database-outage test (the platform fails safely and recovers by itself), concurrency and load tests (about 800 signed-in requests per second locally, 0 errors), and an accessibility audit with fixes (0 WCAG A/AA violations). 68/68 tests. See `V15_RESILIENCE_LOAD_A11Y_REPORT.md`.
 >
@@ -106,6 +108,8 @@ npm run dev
 Open http://localhost:5173. API health: http://localhost:4100/health and readiness: http://localhost:4100/ready.
 
 **Verifying your email locally:** new accounts must verify their email address. No real email is sent in local development. The verification link (and any password-reset link) is printed in the `npm run dev` window, in the `[API]` lines that start with `[dev email outbox]`. Copy the `http://localhost:5173/?verify_email=...` link into your browser.
+
+**Compliance register:** set `PLATFORM_OWNER_EMAIL` in `.env` to your email *before* registering that account. After you verify it, the *Regulatory readiness* panel appears for you only.
 
 **Two-step sign-in:** after verifying, open *Account Security* in the portal → *Turn on two-step sign-in*, then scan the QR code with an authenticator app. Save the recovery codes.
 

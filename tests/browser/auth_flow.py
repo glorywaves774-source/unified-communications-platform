@@ -4,6 +4,9 @@ Requires `npm run dev` running (web :5173, API :4100) against a migrated DB.
   pip install playwright && python -m playwright install chromium
   python tests/browser/auth_flow.py
 Screenshots are written to tests/browser/screenshots/.
+
+Note: when running several browser suites back to back from one machine, start the dev server with
+API_RATE_LIMIT_PER_MINUTE=5000, otherwise the platform's own per-IP limit (240/min) correctly starts refusing requests.
 """
 import os, secrets, sys
 from playwright.sync_api import sync_playwright, expect

@@ -12,7 +12,7 @@ const services = [
 ];
 
 
-type AuthState = { user:{email:string;fullName:string;emailVerified:boolean;mfaEnabled:boolean}; organisations:Array<{id:string;display_name:string;role:string}>; activeOrganisationId:string|null };
+type AuthState = { user:{email:string;fullName:string;emailVerified:boolean;mfaEnabled:boolean;isPlatformOwner:boolean}; organisations:Array<{id:string;display_name:string;role:string}>; activeOrganisationId:string|null };
 // An empty VITE_API_URL means same-origin (portal and API served together, as in the online preview).
 const API = (import.meta as any).env.VITE_API_URL ?? 'http://localhost:4100';
 let csrfToken='';
@@ -163,7 +163,7 @@ function ResellerPanel({auth}:{auth:AuthState}) {
 }
 
 type View='login'|'register'|'forgot'|'reset'|'mfa';
-const toAuthState=(data:any):AuthState=>({user:{email:data.user.email,fullName:data.user.fullName,emailVerified:Boolean(data.user.emailVerified),mfaEnabled:Boolean(data.user.mfaEnabled)},organisations:data.organisations||(data.organisation?[data.organisation]:[]),activeOrganisationId:data.activeOrganisationId||data.organisation?.id||null});
+const toAuthState=(data:any):AuthState=>({user:{email:data.user.email,fullName:data.user.fullName,emailVerified:Boolean(data.user.emailVerified),mfaEnabled:Boolean(data.user.mfaEnabled),isPlatformOwner:Boolean(data.user.isPlatformOwner)},organisations:data.organisations||(data.organisation?[data.organisation]:[]),activeOrganisationId:data.activeOrganisationId||data.organisation?.id||null});
 /** Reads and immediately removes single-use tokens from the address bar (keeps them out of history and referrers). */
 function takeUrlToken(name:string):string|null{const url=new URL(window.location.href);const value=url.searchParams.get(name);if(value){url.searchParams.delete(name);window.history.replaceState(null,'',url.pathname+url.search+url.hash);}return value;}
 
@@ -216,6 +216,74 @@ function SecurityPanel({auth,onChange}:{auth:AuthState;onChange:(patch:Partial<A
   </section>;
 }
 
+const COMPLIANCE_STATUS:Record<string,string>={not_started:'Not started',in_preparation:'In preparation',submitted:'Submitted',under_review:'Under review',approved:'Approved',rejected:'Rejected',not_applicable:'Not applicable'};
+function CompliancePanel() {
+  const [data,setData]=useState<any>(null); const [selected,setSelected]=useState<string>(''); const [detail,setDetail]=useState<any>(null);
+  const [form,setForm]=useState<any>({}); const [ev,setEv]=useState({title:'',documentReference:'',documentSha256:''}); const [act,setAct]=useState({description:'',owner:'',dueDate:''});
+  const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
+  const send=(method:string,path:string,body:unknown)=>apiFetch(path,{method,body:JSON.stringify(body)});
+  async function load(){try{setData(await apiFetch('/api/v1/admin/compliance'))}catch(e){setMessage(e instanceof Error?e.message:'Could not load the register.')}}
+  async function open(id:string,keepMessage=false){setSelected(id);if(!keepMessage)setMessage('');try{const d=await apiFetch(`/api/v1/admin/compliance/${id}`);setDetail(d);const r=d.requirement;setForm({status:r.status,referenceNumber:r.reference_number||'',submittedAt:r.submitted_at?.slice(0,10)||'',approvedAt:r.approved_at?.slice(0,10)||'',expiresAt:r.expires_at?.slice(0,10)||'',responsibleOfficer:r.responsible_officer||'',notes:r.notes||''})}catch(e){setMessage(e instanceof Error?e.message:'Could not open requirement.')}}
+  useEffect(()=>{load()},[]);
+  async function run(fn:()=>Promise<void>,ok:string){setBusy(true);setMessage('');try{await fn();await load();if(selected)await open(selected,true);setMessage(ok)}catch(e){setMessage(e instanceof Error?e.message:'Request failed.')}finally{setBusy(false)}}
+  const save=(e:FormEvent)=>{e.preventDefault();run(async()=>{await send('PATCH',`/api/v1/admin/compliance/${selected}`,form)},'Requirement updated.')};
+  const addEvidence=(e:FormEvent)=>{e.preventDefault();run(async()=>{await send('POST',`/api/v1/admin/compliance/${selected}/evidence`,ev);setEv({title:'',documentReference:'',documentSha256:''})},'Evidence recorded.')};
+  const addAction=(e:FormEvent)=>{e.preventDefault();run(async()=>{await send('POST',`/api/v1/admin/compliance/${selected}/actions`,act);setAct({description:'',owner:'',dueDate:''})},'Action added.')};
+  const toggle=(a:any)=>run(async()=>{await send('PATCH',`/api/v1/admin/compliance/actions/${a.id}`,{status:a.status==='done'?'open':'done'})},'Action updated.');
+  const s=data?.summary;
+  const pill=(r:any)=>r.expired?<span className="pill">Expired</span>:<span className={r.status==='approved'?'pill on':r.status==='not_started'||r.status==='rejected'?'pill':'pill progress'}>{COMPLIANCE_STATUS[r.status]}</span>;
+  return <section className="billing-panel glass compliance-panel" aria-labelledby="compliance-heading">
+    <div className="billing-head"><div><div className="eyebrow">PLATFORM OWNER · REGULATORY READINESS</div><h2 id="compliance-heading">Launch only when <em>it's lawful.</em></h2><p>Licences, registrations and agreements needed before commercial operation in Ghana. Nothing is marked approved without a reference number, an approval date and recorded evidence. A working prototype is not regulatory approval.</p></div><ShieldCheck size={34}/></div>
+    {s&&<div className="billing-grid compliance-tiles">
+      <article className="balance-card"><span>Launch blockers</span><strong>{s.launchBlockers}</strong><small>{data.readyForCommercialLaunch?'Ready for commercial launch':'Not ready for commercial launch'}</small></article>
+      <article className="balance-card"><span>Approved</span><strong>{s.approved} / {s.total}</strong><small>{s.inProgress} in progress · {s.notStarted} not started</small></article>
+      <article className="balance-card"><span>Attention</span><strong>{s.expiringSoon+s.expired+s.overdueActions}</strong><small>{s.expiringSoon} expiring in 60 days · {s.expired} expired · {s.overdueActions} overdue actions</small></article>
+    </div>}
+    <div className="compliance-layout">
+      <div className="payment-form compliance-list"><div className="eyebrow">REQUIREMENTS</div>
+        {!data?<p className="empty-copy">Loading…</p>:<ul className="compliance-items">{data.requirements.map((r:any)=><li key={r.id}><button type="button" className={selected===r.id?'compliance-item selected':'compliance-item'} onClick={()=>open(r.id)} aria-current={selected===r.id?'true':undefined}><span className="compliance-title">{r.title}</span><span className="compliance-meta">{pill(r)}<span>{r.authority}</span>{r.expires_at&&<span>expires {r.expires_at.slice(0,10)}</span>}{r.open_actions>0&&<span>{r.open_actions} open action{r.open_actions>1?'s':''}</span>}{r.overdue_actions>0&&<span className="overdue">{r.overdue_actions} overdue</span>}</span></button></li>)}</ul>}
+      </div>
+      <div className="payment-form compliance-detail">
+        {!detail?<p className="empty-copy">Select a requirement to record progress, evidence and next actions.</p>:<>
+          <div className="eyebrow">{detail.requirement.code}</div><h3 className="compliance-h3">{detail.requirement.title}</h3><p>{detail.requirement.description}</p>
+          <form onSubmit={save} className="compliance-form">
+            <label htmlFor="cr-status">Status</label><select id="cr-status" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>{Object.entries(COMPLIANCE_STATUS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
+            <label htmlFor="cr-ref">Reference / licence number</label><input id="cr-ref" value={form.referenceNumber} onChange={e=>setForm({...form,referenceNumber:e.target.value})} maxLength={120}/>
+            <div className="compliance-dates">
+              <div><label htmlFor="cr-submitted">Submitted</label><input id="cr-submitted" type="date" value={form.submittedAt} onChange={e=>setForm({...form,submittedAt:e.target.value})}/></div>
+              <div><label htmlFor="cr-approved">Approved</label><input id="cr-approved" type="date" value={form.approvedAt} onChange={e=>setForm({...form,approvedAt:e.target.value})}/></div>
+              <div><label htmlFor="cr-expires">Expires</label><input id="cr-expires" type="date" value={form.expiresAt} onChange={e=>setForm({...form,expiresAt:e.target.value})}/></div>
+            </div>
+            <label htmlFor="cr-officer">Responsible officer</label><input id="cr-officer" value={form.responsibleOfficer} onChange={e=>setForm({...form,responsibleOfficer:e.target.value})} maxLength={120}/>
+            <label htmlFor="cr-notes">Notes</label><textarea id="cr-notes" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} maxLength={2000}/>
+            <button className="auth-button primary" disabled={busy}>Save requirement</button>
+          </form>
+          <div className="eyebrow compliance-sub">EVIDENCE ({detail.evidence.length})</div>
+          {detail.evidence.length>0&&<ul className="compliance-sublist">{detail.evidence.map((e:any)=><li key={e.id}><strong>{e.title}</strong> · {e.document_reference}{e.document_sha256&&<code> sha256 {e.document_sha256.slice(0,12)}…</code>}</li>)}</ul>}
+          <form onSubmit={addEvidence} className="compliance-form">
+            <label htmlFor="ev-title">Document title</label><input id="ev-title" value={ev.title} onChange={e=>setEv({...ev,title:e.target.value})} required minLength={3} maxLength={200}/>
+            <label htmlFor="ev-ref">Where it is kept</label><input id="ev-ref" value={ev.documentReference} onChange={e=>setEv({...ev,documentReference:e.target.value})} placeholder="e.g. Compliance drive / NCA / licence-2026.pdf" required minLength={3} maxLength={500}/>
+            <label htmlFor="ev-sha">SHA-256 of the file (optional)</label><input id="ev-sha" value={ev.documentSha256} onChange={e=>setEv({...ev,documentSha256:e.target.value})} maxLength={64}/>
+            <button className="auth-button secondary" disabled={busy}>Record evidence</button>
+          </form>
+          <div className="eyebrow compliance-sub">ACTIONS</div>
+          {detail.actions.length>0&&<ul className="compliance-sublist">{detail.actions.map((a:any)=><li key={a.id}><label className="compliance-check"><input type="checkbox" checked={a.status==='done'} onChange={()=>toggle(a)} disabled={busy}/><span className={a.status==='done'?'done':''}>{a.description}</span></label>{a.owner&&<span> · {a.owner}</span>}{a.due_date&&<span> · due {a.due_date.slice(0,10)}</span>}</li>)}</ul>}
+          <form onSubmit={addAction} className="compliance-form">
+            <label htmlFor="act-desc">Next action</label><input id="act-desc" value={act.description} onChange={e=>setAct({...act,description:e.target.value})} required minLength={3} maxLength={500}/>
+            <div className="compliance-dates">
+              <div><label htmlFor="act-owner">Owner</label><input id="act-owner" value={act.owner} onChange={e=>setAct({...act,owner:e.target.value})} maxLength={120}/></div>
+              <div><label htmlFor="act-due">Due</label><input id="act-due" type="date" value={act.dueDate} onChange={e=>setAct({...act,dueDate:e.target.value})}/></div>
+            </div>
+            <button className="auth-button secondary" disabled={busy}>Add action</button>
+          </form>
+          {detail.history.length>0&&<details className="compliance-history"><summary>History ({detail.history.length})</summary><ul>{detail.history.map((h:any,i:number)=><li key={i}>{new Date(h.occurred_at).toLocaleString()} · {h.action.replace('compliance.','').replace(/[._]/g,' ')}</li>)}</ul></details>}
+        </>}
+        {message&&<div className="auth-message" role="status">{message}</div>}
+      </div>
+    </div>
+  </section>;
+}
+
 function AuthPanel() {
   const [view,setView]=useState<View>('login');
   const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState('');
@@ -262,7 +330,7 @@ function AuthPanel() {
   const verified=Boolean(auth?.user.emailVerified);
   return <>
     <section id="account" className="auth-section"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
-    {auth&&verified&&<><SecurityPanel auth={auth} onChange={patch=>setAuth({...auth,user:{...auth.user,...patch}})}/><WalletPanel auth={auth}/><SmsPanel auth={auth}/><VoiceBroadcastPanel auth={auth}/><ContactCentrePanel auth={auth}/><OmnichannelPanel auth={auth}/><IvrPanel auth={auth}/><ResellerPanel auth={auth}/></>}
+    {auth&&verified&&<>{auth.user.isPlatformOwner&&<CompliancePanel/>}<SecurityPanel auth={auth} onChange={patch=>setAuth({...auth,user:{...auth.user,...patch}})}/><WalletPanel auth={auth}/><SmsPanel auth={auth}/><VoiceBroadcastPanel auth={auth}/><ContactCentrePanel auth={auth}/><OmnichannelPanel auth={auth}/><IvrPanel auth={auth}/><ResellerPanel auth={auth}/></>}
   </>;
 }
 

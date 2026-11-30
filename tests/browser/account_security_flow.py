@@ -3,6 +3,9 @@
 Requires `npm run dev` (EMAIL_TRANSPORT=outbox) against a migrated DB, plus psql on PATH to read
 the local email outbox. Env: DATABASE_URL (default: the local docker ucp_api URL).
   python tests/browser/account_security_flow.py
+
+Note: when running several browser suites back to back from one machine, start the dev server with
+API_RATE_LIMIT_PER_MINUTE=5000, otherwise the platform's own per-IP limit (240/min) correctly starts refusing requests.
 """
 import base64, hashlib, hmac, os, re, secrets, struct, subprocess, sys, time
 from playwright.sync_api import sync_playwright, expect

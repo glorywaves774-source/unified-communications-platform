@@ -3,6 +3,9 @@
 Requires `npm run dev` (or the preview server) and DATABASE_URL to read the local email outbox.
   python tests/browser/a11y_audit.py
 Fails if any violation of impact 'serious' or 'critical' remains; prints all violations.
+
+Note: when running several browser suites back to back from one machine, start the dev server with
+API_RATE_LIMIT_PER_MINUTE=5000, otherwise the platform's own per-IP limit (240/min) correctly starts refusing requests.
 """
 import json, os, re, secrets, subprocess, sys
 from playwright.sync_api import sync_playwright, expect
