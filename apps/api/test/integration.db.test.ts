@@ -6,7 +6,7 @@
  * that row-level security is actually exercised. See docs/TESTING.md.
  */
 import { describe, expect, it, beforeAll } from 'vitest';
-import { resetIpRateLimits } from './helpers.js';
+import { resetIpRateLimits, latestEmailToken } from './helpers.js';
 import request from 'supertest';
 import crypto from 'node:crypto';
 import { createApp } from '../src/app.js';
@@ -40,18 +40,6 @@ class Session {
 
 const unique = () => crypto.randomBytes(5).toString('hex');
 const PASSWORD = 'correct-horse-battery-9';
-
-/** Reads the newest single-use link of a purpose from the local email outbox. */
-export async function latestEmailToken(email: string, param: 'verify_email' | 'reset_password'): Promise<string> {
-  const pg = (await import('pg')).default;
-  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
-  try {
-    const r = await pool.query(`SELECT body_text FROM email_outbox WHERE lower(to_address)=lower($1) AND body_text LIKE $2 ORDER BY created_at DESC LIMIT 1`, [email, `%${param}=%`]);
-    const m = /[?&](?:verify_email|reset_password)=([A-Za-z0-9_-]+)/.exec(r.rows[0]?.body_text || '');
-    if (!m) throw new Error(`no ${param} email for ${email}`);
-    return m[1];
-  } finally { await pool.end(); }
-}
 
 async function registerUser(org: string, opts: { verify?: boolean } = {}) {
   const s = new Session();

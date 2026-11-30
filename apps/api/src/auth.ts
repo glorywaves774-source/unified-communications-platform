@@ -66,7 +66,9 @@ export function authMiddleware(pool: Pool) {
       const cookieHeader=req.headers.cookie||'';
       const accessCookie=cookieHeader.split(';').map(v=>v.trim()).find(v=>v.startsWith('ucp_access='))?.slice('ucp_access='.length);
       if (!accessCookie) { res.status(401).json({error:'unauthorized',message:'Authenticated session cookie required.'}); return; }
-      const payload=verifyAccessToken(decodeURIComponent(accessCookie));
+      let payload:any;
+      try { payload=verifyAccessToken(decodeURIComponent(accessCookie)); }
+      catch { res.status(401).json({error:'invalid_token',message:'Access token is invalid or expired.'}); return; }
       const result=await pool.query(
         `SELECT s.id AS session_id,s.user_id,s.active_tenant_id,u.is_platform_owner,u.email_verified_at,
                 m.status AS membership_status,r.code AS role,
@@ -93,7 +95,11 @@ export function authMiddleware(pool: Pool) {
       req.auth={userId:row.user_id,sessionId:row.session_id,tenantId:row.active_tenant_id,
         role:row.role,permissions:row.permissions,isPlatformOwner:row.is_platform_owner};
       runWithTenantContext({tenantId:row.active_tenant_id || null,isPlatformOwner:Boolean(row.is_platform_owner)},()=>next());
-    } catch { res.status(401).json({error:'invalid_token',message:'Access token is invalid or expired.'}); return; }
+    } catch {
+      // A valid token whose session cannot be checked (e.g. database outage) is NOT an invalid session:
+      // answer 503 so clients retry instead of discarding a good sign-in.
+      res.status(503).json({error:'session_check_unavailable',message:'Sign-in could not be checked right now. Please retry shortly.'}); return;
+    }
   };
 }
 export function requirePermission(permission:string) {

@@ -1,8 +1,10 @@
-# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v14
+# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v15
 
-Version 1.3.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
+Version 1.4.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
 
 > **Status: M11 remains OPEN – NOT APPROVED FOR PRODUCTION.** Candidate v13 is the first build that was actually installed, compiled, migrated, tested, built and backup/restore-drilled against a real PostgreSQL 16 database. That run found and fixed 13 defects. See `V13_VERIFICATION_REPORT.md` for exact evidence and the gates that remain open.
+>
+> **v15** adds a database-outage test (the platform fails safely and recovers by itself), concurrency and load tests (about 800 signed-in requests per second locally, 0 errors), and an accessibility audit with fixes (0 WCAG A/AA violations). 68/68 tests. See `V15_RESILIENCE_LOAD_A11Y_REPORT.md`.
 >
 > **v14** adds email verification, password reset and change, and two-step sign-in with an authenticator app and recovery codes (gate G09). It was verified with 61/61 automated tests and 18/18 Chrome checks. See `V14_ACCOUNT_SECURITY_REPORT.md`.
 

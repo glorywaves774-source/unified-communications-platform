@@ -116,3 +116,19 @@ See `V14_ACCOUNT_SECURITY_REPORT.md`.
 - Vitest 2 → 5; nodemailer 10. `npm audit`: 0 vulnerabilities.
 - Backup drill seeds a verified user.
 
+## M11 Candidate v15 — Resilience, load and accessibility (v1.4.0)
+
+See `V15_RESILIENCE_LOAD_A11Y_REPORT.md`.
+
+### Added
+- `db-outage.db.test.ts` (database cut and restore via TCP relay), `concurrency.db.test.ts` (limiter atomicity, payment idempotency, single-use links), `tests/load/run-load.mjs` (autocannon), `tests/browser/a11y_audit.py` (axe-core WCAG 2.x A/AA + keyboard-only sign-in).
+- `API_RATE_LIMIT_PER_MINUTE` (default 240).
+- Online-preview support: `WEB_DIST_DIR` single-origin hosting, `PORT`, `COOKIE_SECURE`, `render-start` boot script, `docs/ONLINE_PREVIEW.md`.
+
+### Fixed
+- A valid session whose database check fails now gets 503 (retry) instead of 401 (signed out).
+- 33 form labels linked to their fields; 4 unnamed drop-downs now named (axe critical violations → 0).
+- Panel text areas and drop-downs use the dark theme.
+- `secure_roles.sql` skips extension-owned functions (required on managed databases such as Render).
+- `.env.example` quotes `BRAND_NAME`.
+

@@ -1,4 +1,4 @@
-# Testing guide (v14)
+# Testing guide (v15)
 
 All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
 
@@ -21,7 +21,14 @@ All commands run from the repository root. They need PostgreSQL to be running (`
 - The G09 tests read verification and reset links from the `email_outbox` table, so they need `EMAIL_TRANSPORT=outbox`, which is the default outside production.
 - `test/helpers.ts` clears only the IP-keyed limiter windows before the DB test files run, because every request comes from 127.0.0.1. Per-account limits are still asserted.
 
-## Test inventory (v14: 61 automated tests)
+## v15 additions
+| What | Command |
+|---|---|
+| Database outage + concurrency tests | part of `npm test` |
+| Load test | `npm run build`, then start the API with `API_RATE_LIMIT_PER_MINUTE=1000000` (`npm run start --workspace @ucp/api`), then `node tests/load/run-load.mjs http://127.0.0.1:4100 15 50` |
+| Accessibility audit | `npm run dev`, then `python tests/browser/a11y_audit.py` |
+
+## Test inventory (v15: 68 automated tests; v14 table below plus `db-outage.db.test.ts` 4 and `concurrency.db.test.ts` 3)
 | File | Tests | Needs DB |
 |---|---|---|
 | `app.test.ts` | 10 | yes |

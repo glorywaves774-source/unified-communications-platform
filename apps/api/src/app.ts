@@ -64,6 +64,8 @@ export function createApp(db:Pool=pool) {
   // Shared PostgreSQL fixed-window limiter. Unlike an in-process Map, counters are
   // atomic and shared by every API replica using the same database. Redis can later
   // replace this adapter without changing the public rate-limit contract.
+  // Per-IP API requests per minute (default 240). Raise only for controlled load tests.
+  const apiLimit=Math.max(1,Number(process.env.API_RATE_LIMIT_PER_MINUTE||240));
   app.use('/api/v1', asyncRoute(async(req,res,next)=>{
     if(req.path==='/' || req.path==='/auth/csrf') { next(); return; }
     const now=Date.now(); const windowMs=60_000; const windowStart=Math.floor(now/windowMs)*windowMs;
@@ -77,8 +79,8 @@ export function createApp(db:Pool=pool) {
          RETURNING request_count`,[bucketKey,windowStart,windowMs]
       );
       const count=Number(result.rows[0]?.request_count||0); const reset=Math.ceil((windowStart+windowMs)/1000);
-      res.setHeader('RateLimit-Limit','240'); res.setHeader('RateLimit-Remaining',String(Math.max(0,240-count))); res.setHeader('RateLimit-Reset',String(reset));
-      if(count>240){res.status(429).json({error:'rate_limited',message:'API request limit exceeded. Retry after the current window.',requestId:(req as any).requestId});return;}
+      res.setHeader('RateLimit-Limit',String(apiLimit)); res.setHeader('RateLimit-Remaining',String(Math.max(0,apiLimit-count))); res.setHeader('RateLimit-Reset',String(reset));
+      if(count>apiLimit){res.status(429).json({error:'rate_limited',message:'API request limit exceeded. Retry after the current window.',requestId:(req as any).requestId});return;}
       // Opportunistic bounded cleanup; expiry is not relied on for enforcement.
       if(now%300_000<1000) void db.query('DELETE FROM rate_limit_buckets WHERE expires_at < now()').catch(()=>{});
       next();
@@ -94,7 +96,7 @@ export function createApp(db:Pool=pool) {
     try { await db.query('SELECT 1'); databaseConnected=true; } catch {}
     res.status(databaseConnected?200:503).json({status:databaseConnected?'ready':'not_ready',databaseConnected,redisConfigured:Boolean(process.env.REDIS_URL)});
   }));
-  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.3.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
+  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.4.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
 
   // Shared login-attempt guard: key includes a one-way hash of IP + normalised email.
   const loginGuard=(req:Request,res:express.Response,next:express.NextFunction)=>{
