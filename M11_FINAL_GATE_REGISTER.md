@@ -1,9 +1,9 @@
-# M11 Final Gate Register — Candidate v16
+# M11 Final Gate Register — Candidate v17
 
 Date: 2026-11-30
 Decision: **OPEN — NOT APPROVED FOR PRODUCTION**
 
-v13 executed the gates that v9–v12 could not run (`V13_VERIFICATION_REPORT.md`, `tests/v13-evidence/`). v14 implemented G09 (`V14_ACCOUNT_SECURITY_REPORT.md`, `tests/v14-evidence/`). v15 added outage, load, concurrency and accessibility evidence (`V15_RESILIENCE_LOAD_A11Y_REPORT.md`, `tests/v15-evidence/`). v16 added in-platform monitoring and the compliance register (`V16_MONITORING_COMPLIANCE_REPORT.md`, `tests/v16-evidence/`). "Local evidence" means verified on a single Linux host with PostgreSQL 16; it is not production evidence.
+v13 executed the gates that v9–v12 could not run (`V13_VERIFICATION_REPORT.md`, `tests/v13-evidence/`). v14 implemented G09 (`V14_ACCOUNT_SECURITY_REPORT.md`, `tests/v14-evidence/`). v15 added outage, load, concurrency and accessibility evidence (`V15_RESILIENCE_LOAD_A11Y_REPORT.md`, `tests/v15-evidence/`). v16 added in-platform monitoring and the compliance register (`V16_MONITORING_COMPLIANCE_REPORT.md`, `tests/v16-evidence/`). v17 added messaging product features (`V17_MESSAGING_FEATURES_REPORT.md`, `tests/v17-evidence/`); it changes no gate status. "Local evidence" means verified on a single Linux host with PostgreSQL 16; it is not production evidence.
 
 | ID | Acceptance gate | v13 status | Evidence | Release effect |
 |---|---|---|---|---|

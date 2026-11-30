@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { Users, Activity, ArrowUpRight, AudioLines, Blocks, Code2, CreditCard, Headphones, MessageSquareText, Receipt, ShieldCheck, Wallet, Zap, PhoneCall, Radio, Headset, ListChecks } from 'lucide-react';
+import { API, apiFetch, resetCsrf } from './api';
+import { MessagingStudio } from './MessagingStudio';
 
 const services = [
   { icon: MessageSquareText, title: 'SMS Messaging', detail: 'Bulk, transactional, scheduled messaging and delivery reporting.', status: 'Planned' },
@@ -12,29 +14,8 @@ const services = [
 ];
 
 
-type AuthState = { user:{email:string;fullName:string;emailVerified:boolean;mfaEnabled:boolean;isPlatformOwner:boolean}; organisations:Array<{id:string;display_name:string;role:string}>; activeOrganisationId:string|null };
+export type AuthState = { user:{email:string;fullName:string;emailVerified:boolean;mfaEnabled:boolean;isPlatformOwner:boolean}; organisations:Array<{id:string;display_name:string;role:string}>; activeOrganisationId:string|null };
 // An empty VITE_API_URL means same-origin (portal and API served together, as in the online preview).
-const API = (import.meta as any).env.VITE_API_URL ?? 'http://localhost:4100';
-let csrfToken='';
-async function apiFetch(path:string,options:RequestInit={}){
-  const method=(options.method||'GET').toUpperCase();
-  if(['POST','PUT','PATCH','DELETE'].includes(method)&&!csrfToken){
-    const csrfResponse=await fetch(`${API}/api/v1/auth/csrf`,{credentials:'include'});
-    if(!csrfResponse.ok) throw new Error('Could not initialise secure session protection.');
-    csrfToken=csrfResponse.headers.get('X-CSRF-Token')||'';
-  }
-  const headers:Record<string,string>={'Content-Type':'application/json',...(options.headers as Record<string,string>||{})};
-  if(['POST','PUT','PATCH','DELETE'].includes(method)) headers['X-CSRF-Token']=csrfToken;
-  const send=()=>fetch(`${API}${path}`,{...options,credentials:'include',headers});
-  let response=await send();
-  const rotated=response.headers.get('X-CSRF-Token'); if(rotated) csrfToken=rotated;
-  if(response.status===401&&!path.includes('/auth/refresh')&&!path.includes('/auth/login')&&!path.includes('/auth/register')){
-    const refreshResponse=await fetch(`${API}/api/v1/auth/refresh`,{method:'POST',credentials:'include',headers:{'X-CSRF-Token':csrfToken,'Content-Type':'application/json'}});
-    if(refreshResponse.ok){const refreshToken=refreshResponse.headers.get('X-CSRF-Token');if(refreshToken)csrfToken=refreshToken;response=await send();}
-  }
-  const data=await response.json(); if(!response.ok) throw new Error(data.message||data.error||'Request failed'); return data;
-}
-
 function WalletPanel({auth}:{auth:AuthState}) {
   const [summary,setSummary]=useState<any>(null); const [payments,setPayments]=useState<any[]>([]); const [amount,setAmount]=useState(''); const [provider,setProvider]=useState(''); const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
@@ -313,7 +294,7 @@ function AuthPanel() {
   async function submitReset(e:FormEvent){e.preventDefault();if(password!==confirm){setMessage('The passwords do not match.');return;}setBusy(true);setMessage('');try{const d=await call('/api/v1/auth/password/reset',{token:resetToken,password});setResetToken('');setPassword('');setConfirm('');setView('login');setMessage(d.message)}catch(err){setMessage(err instanceof Error?err.message:'Reset failed.')}finally{setBusy(false)}}
   async function resend(){setBusy(true);try{const d=await call('/api/v1/auth/email/resend',{});setMessage(d.message)}catch(err){setMessage(err instanceof Error?err.message:'Could not resend.')}finally{setBusy(false)}}
   async function switchOrg(id:string){if(!auth)return;setBusy(true);try{await call(`/api/v1/organisations/${id}/switch`,{});setAuth({...auth,activeOrganisationId:id});setMessage('Organisation switched.')}catch(err){setMessage(err instanceof Error?err.message:'Switch failed.')}finally{setBusy(false)}}
-  async function logout(){if(auth){try{await apiFetch('/api/v1/auth/logout',{method:'POST'})}catch{}}csrfToken='';setAuth(null);setMemberships([]);setView('login');setMessage('You have signed out.')}
+  async function logout(){if(auth){try{await apiFetch('/api/v1/auth/logout',{method:'POST'})}catch{}}resetCsrf();setAuth(null);setMemberships([]);setView('login');setMessage('You have signed out.')}
   const go=(v:View)=>{setView(v);setMessage('');setPassword('');setConfirm('')};
   const status=message&&<div className="auth-message" role="status">{message}</div>;
   const signedInCard=auth&&<><div className="auth-top"><div><div className="eyebrow">AUTHENTICATED SESSION</div><h3>Welcome, {auth.user.fullName}</h3><p>{auth.user.email}</p></div><button className="auth-button secondary" onClick={logout}>Sign out</button></div>
@@ -330,7 +311,7 @@ function AuthPanel() {
   const verified=Boolean(auth?.user.emailVerified);
   return <>
     <section id="account" className="auth-section"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
-    {auth&&verified&&<>{auth.user.isPlatformOwner&&<CompliancePanel/>}<SecurityPanel auth={auth} onChange={patch=>setAuth({...auth,user:{...auth.user,...patch}})}/><WalletPanel auth={auth}/><SmsPanel auth={auth}/><VoiceBroadcastPanel auth={auth}/><ContactCentrePanel auth={auth}/><OmnichannelPanel auth={auth}/><IvrPanel auth={auth}/><ResellerPanel auth={auth}/></>}
+    {auth&&verified&&<>{auth.user.isPlatformOwner&&<CompliancePanel/>}<SecurityPanel auth={auth} onChange={patch=>setAuth({...auth,user:{...auth.user,...patch}})}/><WalletPanel auth={auth}/><SmsPanel auth={auth}/><MessagingStudio auth={auth}/><VoiceBroadcastPanel auth={auth}/><ContactCentrePanel auth={auth}/><OmnichannelPanel auth={auth}/><IvrPanel auth={auth}/><ResellerPanel auth={auth}/></>}
   </>;
 }
 
@@ -377,11 +358,11 @@ function App() {
       </div>
     </section>
     <section id="status" className="status-panel">
-      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>M10 adds reseller onboarding, downstream customer tenancy, pricing rules and white-label brand configuration on top of the communications foundation.</p></div>
+      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.6.0 adds the Messaging Studio: groups, templates, scheduled and birthday SMS, unsubscribe links, reports and a developer API with OTP.</p></div>
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
     <AuthPanel />
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 Security & Performance · v1.2.0</span></footer>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.6.0</span></footer>
   </main>;
 }
 export default App;

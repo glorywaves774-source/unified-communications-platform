@@ -146,3 +146,15 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Compliance UI message persistence and list alignment.
 - Tests clean up the compliance records they create.
 
+## M11 Candidate v17 — Messaging Studio (v1.6.0)
+- Contact groups, CSV/Excel import with Ghana number normalisation, first/last name and date of birth.
+- Templates with merge fields (`{first_name}`, `{custom.x}` …), live preview and GSM-7/Unicode segment counter.
+- Personalised campaigns to groups; scheduled and repeating campaigns (daily/weekly/2-weekly/monthly) with cancel.
+- Birthday automation (once per contact per day, 29 Feb handled).
+- Signed one-click unsubscribe links and a public unsubscribe page.
+- Campaign reports and CSV export (formula-injection safe).
+- Developer API keys (hashed, scoped, revocable), developer SMS API and OTP API.
+- Background scheduler, dispatcher and birthday workers (SKIP LOCKED; `MESSAGING_WORKERS=false` to disable).
+- Migration `018_messaging_features.sql` with RLS on all new tables; C1–C6 pass.
+- 89 API tests, 30 browser checks for the studio, 0 axe violations. See `V17_MESSAGING_FEATURES_REPORT.md`.
+

@@ -21,7 +21,7 @@ describe('foundation API', () => {
     expect(response.status).toBe(200);
     expect(response.body.channels).toContain('sms');
     expect(response.body.productionEnabled).toBe(false);
-    expect(response.body.version).toBe('1.5.0');
+    expect(response.body.version).toBe('1.6.0');
   });
   it('validates registration input before database access', async () => {
     const csrf = await request(app).get('/api/v1/auth/csrf');

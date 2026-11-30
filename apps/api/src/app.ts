@@ -10,10 +10,12 @@ import { mountAccountSecurity, type AccountSecurityHooks } from './account-secur
 import { assertEmailConfiguration } from './email.js';
 import { metricsMiddleware, metricsRoute } from './metrics.js';
 import { mountCompliance } from './compliance.js';
+import { mountMessaging } from './messaging-routes.js';
+import { normalisePhone } from './messaging.js';
 import { authMiddleware, createAccessToken, createRefreshToken, hashOpaque, hashPassword, refreshExpiry, verifyPassword, writeAudit, requirePermission } from './auth.js';
 
 const { Pool: PgPool } = pg;
-const pool: Pool = new PgPool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.DB_POOL_MAX || 15), idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT_MS || 15000), query_timeout: Number(process.env.DB_QUERY_TIMEOUT_MS || 20000) });
+export const pool: Pool = new PgPool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.DB_POOL_MAX || 15), idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT_MS || 15000), query_timeout: Number(process.env.DB_QUERY_TIMEOUT_MS || 20000) });
 const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const slugify=(s:string)=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,48);
 const safeUser=(u:any)=>({id:u.id,email:u.email,fullName:u.full_name,isPlatformOwner:u.is_platform_owner,emailVerified:Boolean(u.email_verified_at),mfaEnabled:Boolean(u.mfa_enabled)});
@@ -55,6 +57,8 @@ export function createApp(db:Pool=pool) {
   });
   app.use('/api/v1',(req,res,next)=>{
     if(!['POST','PUT','PATCH','DELETE'].includes(req.method)) return next();
+    // API-key endpoints never use cookies, and the unsubscribe page uses a signed link token, so CSRF does not apply.
+    if(req.path.startsWith('/dev/') || req.path==='/public/unsubscribe') return next();
     const origin=req.get('origin');
     if(origin&&!allowedOrigins.includes(origin)) return res.status(403).json({error:'csrf_origin_rejected',message:'Request origin is not allowed.'});
     const cookie=cookieValue(req,'ucp_csrf'); const header=req.get('x-csrf-token');
@@ -100,7 +104,7 @@ export function createApp(db:Pool=pool) {
     try { await db.query('SELECT 1'); databaseConnected=true; } catch {}
     res.status(databaseConnected?200:503).json({status:databaseConnected?'ready':'not_ready',databaseConnected,redisConfigured:Boolean(process.env.REDIS_URL)});
   }));
-  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.5.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
+  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.6.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
 
   // Shared login-attempt guard: key includes a one-way hash of IP + normalised email.
   const loginGuard=(req:Request,res:express.Response,next:express.NextFunction)=>{
@@ -228,6 +232,7 @@ export function createApp(db:Pool=pool) {
   const authenticate=authMiddleware(db);
   accountSecurity=mountAccountSecurity(app,{db,asyncRoute,authenticate,completeLogin});
   mountCompliance(app,db,authenticate,asyncRoute);
+  mountMessaging(app,db,authenticate,asyncRoute);
   app.post('/api/v1/auth/logout',authenticate,asyncRoute(async(req,res)=>{
     const client=await db.connect();
     try {
@@ -543,18 +548,22 @@ export function createApp(db:Pool=pool) {
   }));
   app.post('/api/v1/sms/contacts',authenticate,requirePermission('sms:manage'),asyncRoute(async(req,res)=>{
     const tenantId=ensureSmsTenant(req,res); if(!tenantId)return;
-    const phone=String(req.body?.phoneNumber||'').trim(); const fullName=req.body?.fullName?String(req.body.fullName).trim():null;
+    const phone=normalisePhone(req.body?.phoneNumber)||String(req.body?.phoneNumber||'').trim();
+    const firstName=req.body?.firstName?String(req.body.firstName).trim().slice(0,80):null; const lastName=req.body?.lastName?String(req.body.lastName).trim().slice(0,80):null;
+    const fullName=req.body?.fullName?String(req.body.fullName).trim():([firstName,lastName].filter(Boolean).join(' ')||null);
+    const dob=req.body?.dateOfBirth||null;
+    if(dob!==null&&!(typeof dob==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(dob)&&!Number.isNaN(Date.parse(dob))))return res.status(400).json({error:'validation_error',message:'dateOfBirth must be YYYY-MM-DD.'});
     const consentStatus=req.body?.consentStatus||'unknown';
     if(!smsPhonePattern.test(phone))return res.status(400).json({error:'validation_error',message:'Provide a valid international phone number.'});
     if(!['unknown','opted_in','opted_out'].includes(consentStatus))return res.status(400).json({error:'validation_error',message:'Invalid consent status.'});
-    try { const row=(await db.query(`INSERT INTO contacts(tenant_id,phone_number,full_name,email,custom_fields,consent_status,consent_source,consented_at,opted_out_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,[tenantId,phone,fullName,req.body?.email||null,req.body?.customFields||{},consentStatus,req.body?.consentSource||null,consentStatus==='opted_in'?new Date():null,consentStatus==='opted_out'?new Date():null,req.auth!.userId])).rows[0]; res.status(201).json({contact:row}); }
+    try { const row=(await db.query(`INSERT INTO contacts(tenant_id,phone_number,full_name,email,custom_fields,consent_status,consent_source,consented_at,opted_out_at,created_by,first_name,last_name,date_of_birth) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,[tenantId,phone,fullName,req.body?.email||null,req.body?.customFields||{},consentStatus,req.body?.consentSource||null,consentStatus==='opted_in'?new Date():null,consentStatus==='opted_out'?new Date():null,req.auth!.userId,firstName,lastName,dob])).rows[0]; res.status(201).json({contact:row}); }
     catch(e:any){if(e.code==='23505')return res.status(409).json({error:'contact_exists',message:'That phone number already exists in this organisation.'});throw e;}
   }));
   app.post('/api/v1/sms/contacts/import',authenticate,requirePermission('sms:manage'),asyncRoute(async(req,res)=>{
     const tenantId=ensureSmsTenant(req,res); if(!tenantId)return;
     if(!Array.isArray(req.body?.contacts)||req.body.contacts.length>5000)return res.status(400).json({error:'validation_error',message:'contacts must be an array of at most 5000 records.'});
     const client=await db.connect(); let created=0,duplicates=0,invalid=0;
-    try { await client.query('BEGIN'); for(const item of req.body.contacts){const phone=String(item?.phoneNumber||'').trim(); if(!smsPhonePattern.test(phone)){invalid++;continue;} const r=await client.query(`INSERT INTO contacts(tenant_id,phone_number,full_name,email,custom_fields,consent_status,consent_source,consented_at,opted_out_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (tenant_id,phone_number) DO NOTHING RETURNING id`,[tenantId,phone,item?.fullName||null,item?.email||null,item?.customFields||{},item?.consentStatus||'unknown',item?.consentSource||null,(item?.consentStatus==='opted_in'?new Date():null),(item?.consentStatus==='opted_out'?new Date():null),req.auth!.userId]); if(r.rowCount)created++;else duplicates++;} await client.query('COMMIT'); res.status(201).json({created,duplicates,invalid,total:req.body.contacts.length}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
+    try { await client.query('BEGIN'); for(const item of req.body.contacts){const phone=normalisePhone(item?.phoneNumber)||String(item?.phoneNumber||'').trim(); if(!smsPhonePattern.test(phone)){invalid++;continue;} const fn=item?.firstName?String(item.firstName).slice(0,80):null, ln=item?.lastName?String(item.lastName).slice(0,80):null; const dob=typeof item?.dateOfBirth==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(item.dateOfBirth)&&!Number.isNaN(Date.parse(item.dateOfBirth))?item.dateOfBirth:null; if(!['unknown','opted_in','opted_out'].includes(item?.consentStatus||'unknown')){invalid++;continue;} const r=await client.query(`INSERT INTO contacts(tenant_id,phone_number,full_name,email,custom_fields,consent_status,consent_source,consented_at,opted_out_at,created_by,first_name,last_name,date_of_birth) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT (tenant_id,phone_number) DO NOTHING RETURNING id`,[tenantId,phone,item?.fullName||[fn,ln].filter(Boolean).join(' ')||null,item?.email||null,item?.customFields||{},item?.consentStatus||'unknown',item?.consentSource||null,(item?.consentStatus==='opted_in'?new Date():null),(item?.consentStatus==='opted_out'?new Date():null),req.auth!.userId,fn,ln,dob]); if(r.rowCount)created++;else duplicates++;} await client.query('COMMIT'); res.status(201).json({created,duplicates,invalid,total:req.body.contacts.length}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
   }));
 
   app.get('/api/v1/sms/campaigns',authenticate,requirePermission('sms:read'),asyncRoute(async(req,res)=>{
@@ -566,24 +575,7 @@ export function createApp(db:Pool=pool) {
       WHERE c.tenant_id=$1 GROUP BY c.id,s.sender,sp.code ORDER BY c.created_at DESC LIMIT 100`,[tenantId]);
     res.json({campaigns:rows.rows});
   }));
-  app.post('/api/v1/sms/campaigns',authenticate,requirePermission('sms:manage'),asyncRoute(async(req,res)=>{
-    const tenantId=ensureSmsTenant(req,res); if(!tenantId)return;
-    const name=String(req.body?.name||'').trim(); const message=String(req.body?.message||''); const senderId=String(req.body?.senderId||''); const contacts=Array.isArray(req.body?.contactIds)?req.body.contactIds:[];
-    if(name.length<2||name.length>160||!message.trim()||message.length>1600||!senderId||!contacts.length)return res.status(400).json({error:'validation_error',message:'Campaign name, message, approved sender ID and at least one contact are required.'});
-    const sender=(await db.query(`SELECT * FROM sender_ids WHERE id=$1 AND tenant_id=$2`,[senderId,tenantId])).rows[0];
-    if(!sender)return res.status(404).json({error:'sender_id_not_found'});
-    if(sender.status!=='approved')return res.status(409).json({error:'sender_id_not_approved',message:'Only approved sender IDs may be used for an SMS campaign.'});
-    if(contacts.length>5000)return res.status(400).json({error:'too_many_recipients'});
-    const provider=await getSmsProvider(String(req.body?.providerCode||'mock')); if(!provider)return res.status(409).json({error:'provider_unavailable',message:'No active SMS provider adapter is available.'});
-    const client=await db.connect();
-    try { await client.query('BEGIN'); const valid=(await client.query(`SELECT id,phone_number FROM contacts WHERE tenant_id=$1 AND id=ANY($2::uuid[]) AND consent_status<>'opted_out'`,[tenantId,contacts])).rows; if(!valid.length){await client.query('ROLLBACK');return res.status(400).json({error:'no_eligible_contacts'});} const campaign=(await client.query(`INSERT INTO sms_campaigns(tenant_id,name,message,sender_id_id,provider_id,status,total_recipients,scheduled_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[tenantId,name,message,sender.id,provider.id,req.body?.scheduledAt?'scheduled':'draft',valid.length,req.body?.scheduledAt||null,req.auth!.userId])).rows[0]; for(const c of valid) await client.query(`INSERT INTO sms_campaign_recipients(campaign_id,contact_id,phone_number,variables) VALUES($1,$2,$3,$4)`,[campaign.id,c.id,c.phone_number,{}]); await writeAudit(client,req.auth!.userId,tenantId,'sms.campaign.create','sms_campaign',campaign.id,req); await client.query('COMMIT'); res.status(201).json({campaign,eligibleRecipients:valid.length}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
-  }));
-
-  app.post('/api/v1/sms/campaigns/:id/send',authenticate,requirePermission('sms:send'),asyncRoute(async(req,res)=>{
-    const tenantId=ensureSmsTenant(req,res); if(!tenantId)return;
-    const client=await db.connect();
-    try { await client.query('BEGIN'); const campaign=(await client.query(`SELECT c.*,s.sender AS sender,sp.code AS provider_code FROM sms_campaigns c JOIN sender_ids s ON s.id=c.sender_id_id JOIN sms_providers sp ON sp.id=c.provider_id WHERE c.id=$1 AND c.tenant_id=$2 FOR UPDATE`,[req.params.id,tenantId])).rows[0]; if(!campaign){await client.query('ROLLBACK');return res.status(404).json({error:'campaign_not_found'});} if(campaign.status!=='draft'&&campaign.status!=='scheduled'){await client.query('ROLLBACK');return res.status(409).json({error:'campaign_not_sendable',message:'Only draft or scheduled campaigns can be queued.'});} const provider=await getSmsProvider(campaign.provider_code); if(!provider){await client.query('ROLLBACK');return res.status(409).json({error:'provider_unavailable'});} const recipients=(await client.query(`SELECT r.*,c.consent_status FROM sms_campaign_recipients r LEFT JOIN contacts c ON c.id=r.contact_id WHERE r.campaign_id=$1`,[campaign.id])).rows; if(!recipients.length){await client.query('ROLLBACK');return res.status(400).json({error:'no_recipients'});} let queued=0,skipped=0; for(const r of recipients){if(r.consent_status==='opted_out'){skipped++;continue;} const msgId=crypto.randomUUID(); await client.query(`INSERT INTO sms_messages(id,tenant_id,campaign_id,provider_id,contact_id,phone_number,sender,body,status,queued_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'queued',now())`,[msgId,tenantId,campaign.id,provider.id,r.contact_id,r.phone_number,campaign.sender,campaign.message]); queued++;} await client.query(`UPDATE sms_campaigns SET status='queued',started_at=COALESCE(started_at,now()),updated_at=now() WHERE id=$1`,[campaign.id]); await writeAudit(client,req.auth!.userId,tenantId,'sms.campaign.queue','sms_campaign',campaign.id,req); await client.query('COMMIT'); res.json({campaignId:campaign.id,status:'queued',queued,skipped,provider:provider.code,message:'Messages are queued. Delivery is not claimed until provider delivery receipts are received.'}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
-  }));
+  // Campaign create/send/cancel/report live in messaging-routes.ts (personalisation, groups, scheduling).
 
   app.get('/api/v1/sms/campaigns/:id/messages',authenticate,requirePermission('sms:read'),asyncRoute(async(req,res)=>{ const tenantId=ensureSmsTenant(req,res); if(!tenantId)return; const rows=await db.query(`SELECT m.id,m.phone_number,m.sender,m.status,m.provider_message_id,m.error_code,m.queued_at,m.submitted_at,m.delivered_at,m.failed_at,m.created_at FROM sms_messages m WHERE m.campaign_id=$1 AND m.tenant_id=$2 ORDER BY m.created_at DESC LIMIT 500`,[req.params.id,tenantId]); res.json({messages:rows.rows}); }));
 

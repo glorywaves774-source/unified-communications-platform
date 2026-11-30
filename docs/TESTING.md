@@ -1,4 +1,4 @@
-# Testing guide (v16)
+# Testing guide (v17)
 
 All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
 
@@ -27,6 +27,14 @@ All commands run from the repository root. They need PostgreSQL to be running (`
 | Database outage + concurrency tests | part of `npm test` |
 | Load test | `npm run build`, then start the API with `API_RATE_LIMIT_PER_MINUTE=1000000` (`npm run start --workspace @ucp/api`), then `node tests/load/run-load.mjs http://127.0.0.1:4100 15 50` |
 | Accessibility audit | `npm run dev`, then `python tests/browser/a11y_audit.py` |
+
+## v17 additions
+| What | How |
+|---|---|
+| Messaging API tests | part of `npm test` (`messaging.db.test.ts`, `messaging.test.ts`) |
+| Messaging Studio browser test | `npm run dev` (with `API_RATE_LIMIT_PER_MINUTE=5000`), then `python tests/browser/messaging_flow.py`. Needs `psql` on PATH: it reads the email outbox and approves the test sender ID as the review workflow would. |
+
+Workers run inside the API. Tests call `runSchedulerOnce`, `runDispatchOnce` and `runBirthdaysOnce` directly; set `MESSAGING_WORKERS=false` to stop the timers.
 
 ## v16 additions
 | What | Command |
