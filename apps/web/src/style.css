@@ -393,3 +393,5 @@ html,body{overflow-x:clip}
 }
 @media (prefers-reduced-motion: reduce){.hero .orbital::before,.hero .orbital::after{translate:none!important}}
 @media(max-width:560px){.orbital .core{width:132px!important;height:132px!important}.orbital .core small{letter-spacing:.4px!important;font-size:9.5px!important}.orbital .core b{font-size:14px!important;letter-spacing:1.6px!important}}
+/* Hero square, tablet widths: keep the orbit the same width as on desktop so the tiles overhang the square edges. */
+@media(min-width:561px) and (max-width:900px){.orbital{width:min(440px,100%)!important;max-width:440px!important;margin-left:auto!important;margin-right:auto!important}}
