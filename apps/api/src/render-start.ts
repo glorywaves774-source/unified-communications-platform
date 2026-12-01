@@ -35,7 +35,14 @@ const serverAdminUrl = required('DATABASE_ADMIN_URL');
 // project's Render instance). Only that new database is ever modified.
 const previewDb = process.env.PREVIEW_DATABASE_NAME || '';
 if (previewDb && !/^[a-z][a-z0-9_]{2,40}$/.test(previewDb)) { console.error('[preview-setup] PREVIEW_DATABASE_NAME must be lowercase letters, digits or _.'); process.exit(1); }
-const adminUrl = previewDb ? (() => { const u = new URL(serverAdminUrl); u.pathname = `/${previewDb}`; return u.toString(); })() : serverAdminUrl;
+// During a move between servers, Render may restart the service before DATABASE_ADMIN_URL points at
+// the new server. Refuse to start in that half-switched state (the running deploy keeps serving),
+// so nothing is ever created on the old server.
+if (process.env.COPY_FROM_ADMIN_URL && new URL(process.env.COPY_FROM_ADMIN_URL).host === new URL(serverAdminUrl).host) {
+  console.error('[preview-setup] waiting for the new database: DATABASE_ADMIN_URL still points at the old server. Not starting; the previous deploy keeps serving.');
+  process.exit(1);
+}
+const adminUrl = previewDb ?(() => { const u = new URL(serverAdminUrl); u.pathname = `/${previewDb}`; return u.toString(); })() : serverAdminUrl;
 // Render sets RENDER_EXTERNAL_URL (https://<service>.onrender.com); use it unless overridden.
 if (process.env.RENDER_EXTERNAL_URL) {
   process.env.CORS_ORIGINS ||= process.env.RENDER_EXTERNAL_URL;
