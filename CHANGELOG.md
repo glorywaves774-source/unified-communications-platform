@@ -211,3 +211,8 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Fix (found while testing): with "reduce motion" on, the hero headline still slid in for 0.6 s because an earlier `!important` rule outranked the switch-off. It no longer moves.
 - Checked: axe 0 violations across 16 views; sign-in test 9/9 (no overflow at 390 px); workspace browser test 39/39.
 
+## M11 Candidate v19.8 — Sign-in section: glassmorphism and neumorphism (v1.8.3)
+- The sign-in card is frosted glass with soft teal and peach light behind the frost. "Sign in / Create account" is a soft toggle (the chosen side is raised out of a pressed-in track). Fields are pressed into the card and show a teal edge and peach ring when focused. Buttons are raised and press in when clicked. The "Secure customer access" badge is pressed in, as in the hero.
+- Scoped to the landing sign-in section; the unsubscribe and payment pages are unchanged. Solid card for reduced transparency.
+- Checked: axe 0 violations across 16 views; sign-in 9/9; account security 18/18; workspace 39/39; no overflow at 390 px.
+

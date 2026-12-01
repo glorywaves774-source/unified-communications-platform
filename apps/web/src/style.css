@@ -504,3 +504,31 @@ html,body{overflow-x:clip}
 @media(max-width:560px){.hero-actions{gap:12px!important;flex-wrap:wrap;justify-content:center}.hero-actions .button{height:50px!important;padding:0 16px!important}.hero-foot{gap:12px!important}}
 /* Reduce motion also stops the headline slide-in (an earlier !important rule outranked the global switch-off) */
 @media (prefers-reduced-motion: reduce){.hero-copy>h1,.hero-copy>.lead{animation:none!important}}
+
+/* ===== Sign-in section: glassmorphism + neumorphism (v19.8), same language as the hero =====
+   Scoped to the landing sign-in section only (.auth-section). */
+.auth-intro>.eyebrow{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;background:#EEF5F6;box-shadow:inset 3px 3px 7px #C6D7DB,inset -3px -3px 7px #FFFFFF}
+/* The card: frosted glass with soft teal and peach light behind the frost */
+.auth-section .auth-card.glass{position:relative;overflow:hidden;border-radius:26px!important;padding:30px!important;background:linear-gradient(150deg,#FFFFFFB8,#FFFFFF7A)!important;-webkit-backdrop-filter:blur(26px) saturate(150%)!important;backdrop-filter:blur(26px) saturate(150%)!important;border:1px solid #FFFFFFCC!important;box-shadow:var(--depth-2),inset 0 1px 0 #FFFFFF,inset 0 0 0 1px #FFFFFF59!important}
+.auth-section .auth-card.glass::before,.auth-section .auth-card.glass::after{content:"";position:absolute;z-index:0;border-radius:50%;filter:blur(50px);pointer-events:none}
+.auth-section .auth-card.glass::before{width:300px;height:300px;right:-110px;bottom:-130px;background:#F7C4A5;opacity:.5}
+.auth-section .auth-card.glass::after{width:320px;height:320px;left:-120px;top:-150px;background:#12707F;opacity:.2}
+.auth-section .auth-card>*{position:relative;z-index:1}
+/* Sign in / Create account: a soft toggle, the chosen side raised */
+.auth-section .auth-tabs{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important;padding:6px;border:0!important;border-radius:16px;background:#EAF2F4;box-shadow:inset 3px 3px 8px #9FB9BF59,inset -3px -3px 8px #FFFFFFE6;margin-bottom:20px!important}
+.auth-section .auth-tabs button{border:0!important;border-radius:12px;padding:11px 14px!important;color:var(--ink-2)!important;background:transparent;transition:background-color .25s,box-shadow .25s,color .2s}
+.auth-section .auth-tabs button.selected{color:var(--teal)!important;background:linear-gradient(145deg,#FFFFFF,#EDF4F6);box-shadow:4px 4px 10px #9FB9BF59,-4px -4px 10px #FFFFFFE6}
+.auth-section .auth-tabs button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+/* Fields pressed into the card; a clear peach ring when focused */
+.auth-section .auth-card input,.auth-section .auth-card select{border:1px solid #D3E2E5!important;border-radius:14px!important;background:#EEF5F6!important;box-shadow:inset 3px 3px 7px #9FB9BF59,inset -3px -3px 7px #FFFFFFE6!important}
+.auth-section .auth-card input:focus,.auth-section .auth-card select:focus{border-color:var(--teal)!important;background:#F6FAFB!important;box-shadow:inset 2px 2px 5px #9FB9BF4D,inset -2px -2px 5px #FFFFFFE6,0 0 0 3px #F7C4A566!important}
+/* Buttons raised; they press in when clicked */
+.auth-section .auth-button{border-radius:14px!important;height:50px}
+.auth-section .auth-button:not(:disabled):hover{transform:none}
+.auth-section .auth-button.primary{box-shadow:6px 6px 14px #9FB9BF8C,-6px -6px 14px #FFFFFF,inset 1px 1px 0 #FFFFFF33,inset -2px -2px 6px #00000033!important}
+.auth-section .auth-button.primary:not(:disabled):hover{box-shadow:3px 3px 8px #9FB9BF8C,-3px -3px 8px #FFFFFF,inset 1px 1px 0 #FFFFFF33,inset -2px -2px 6px #00000033!important}
+.auth-section .auth-button.primary:not(:disabled):active{box-shadow:inset 4px 4px 10px #00000047,inset -3px -3px 8px #FFFFFF1F!important}
+.auth-section .auth-button.secondary{background:linear-gradient(145deg,#F8FBFC,#E8F1F3)!important;border:1px solid #DDE9EC!important;box-shadow:6px 6px 14px #9FB9BF59,-6px -6px 14px #FFFFFF!important}
+.auth-section .auth-button.secondary:not(:disabled):active{box-shadow:inset 4px 4px 9px #9FB9BF59,inset -4px -4px 9px #FFFFFF!important}
+@media(max-width:560px){.auth-section .auth-card.glass{padding:20px!important}}
+@media (prefers-reduced-transparency: reduce){.auth-section .auth-card.glass{background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.auth-section .auth-card.glass::before,.auth-section .auth-card.glass::after{display:none}}
