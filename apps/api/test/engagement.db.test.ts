@@ -123,7 +123,7 @@ describe.skipIf(!enabled)('two-way SMS, USSD and payment collection (v18)', () =
       await sim('1'); await sim('40');
       const before = mockCollectRequests.length;
       const done = await sim('1');
-      expect(done.body).toMatchObject({ end: true }); expect(done.body.paymentReference).toMatch(/^UCP/);
+      expect(done.body).toMatchObject({ end: true }); expect(done.body.paymentReference).toMatch(/^TXR/);
       expect(mockCollectRequests.slice(before)[0]).toMatchObject({ phone: '+233244123456', network: 'mtn', amount: 40 });
       expect((await sim('1')).body.message).toMatch(/session has ended/);
     });

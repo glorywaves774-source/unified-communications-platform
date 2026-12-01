@@ -181,3 +181,7 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Respects "reduce motion" (WCAG 2.3.3): all movement off, all content shown. Fixed 10px sideways scroll on phones.
 - Browser tests wait for entrance animations before contrast checks and verify motion on/off. All suites pass, 0 axe violations.
 
+## M11 Candidate v19.2 — Textora brand (v1.8.2)
+- Product renamed Textora: website and app lockups, page titles, meta description, emails and authenticator label (BRAND_NAME), API name.
+- New payment references start with TXR (existing UCP references still accepted).
+

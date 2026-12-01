@@ -308,7 +308,7 @@ function AuthPanel({auth,setAuth,setMemberships,memberships,config}:{auth:AuthSt
   else if(view==='reset') card=<form onSubmit={submitReset}><div className="eyebrow">CHOOSE A NEW PASSWORD</div><label htmlFor="reset-password">New password</label><input id="reset-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><label htmlFor="reset-confirm">Confirm new password</label><input id="reset-confirm" type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy||!resetToken}>Set new password</button><p className="auth-hint">All signed-in devices will be signed out.</p>{status}</form>;
   else card=<>{tabs}<form onSubmit={submit}>{view==='register'&&<><label htmlFor="auth-full-name">Full name</label><input id="auth-full-name" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required minLength={2}/><label htmlFor="auth-organisation">Organisation name</label><input id="auth-organisation" value={organisationName} onChange={e=>setOrganisationName(e.target.value)} required minLength={2}/></>}<label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={view==='login'?'current-password':'new-password'} minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy}>{busy?'Please wait…':view==='login'?'Sign in securely':'Create organisation account'}</button>{view==='login'&&<button type="button" className="link-button" onClick={()=>go('forgot')}>Forgot password?</button>}{status}</form><p className="auth-hint">Passwords require 12 to 128 characters.{config.emailVerificationRequired?' New accounts verify their email address before using the workspace.':''}</p></>;
   return <>
-    <section id="account" className="auth-section reveal"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
+    <section id="account" className="auth-section reveal"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Textora workspace.</p></div><div className="auth-card glass">{card}</div></section>
   </>;
 }
 
@@ -347,7 +347,7 @@ function App() {
   if(ready&&auth) return <Workspace auth={auth} setAuth={setAuth} memberships={memberships} config={config} onLogout={logout}/>;
   return <main className="shell">
     <nav className="nav glass">
-      <a className="brand" href="#"><span className="brand-mark"><Zap size={19}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></a>
+      <a className="brand" href="#"><span className="brand-mark"><Zap size={19}/></span><span>TEXT<span className="brand-light">ORA</span><small>COMMUNICATIONS PLATFORM</small></span></a>
       <div className="nav-links"><a href="#platform">Platform</a><a href="#architecture">Architecture</a><a href="#status">Build status</a></div>
       <div className="nav-right"><span className="environment"><i/> DEVELOPMENT PREVIEW</span><a className="button primary nav-signin" href="#account">Sign in</a></div>
     </nav>
@@ -355,12 +355,12 @@ function App() {
       <div className="hero-copy">
         <div className="eyebrow"><span/> GHANA-FIRST · AFRICA-READY</div>
         <h1>Every conversation.<br/><em>One platform.</em></h1>
-        <p className="lead">A unified communications foundation for messaging, voice, cloud telephony and customer engagement — built to scale across Ghana and Africa.</p>
+        <p className="lead">Textora is a unified communications platform for messaging, voice, cloud telephony and customer engagement — built to scale across Ghana and Africa.</p>
         <div className="hero-actions"><a className="button primary" href="#account">Sign in or create account <ArrowUpRight size={17}/></a><a className="button secondary" href="#platform">Explore platform</a></div>
         <div className="hero-foot"><span><ShieldCheck size={15}/> Security-led foundation</span><span><Activity size={15}/> Modular architecture</span></div>
       </div>
       <div className="orbital" aria-hidden="true">
-        <div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Zap size={38}/><b>UCP</b><small>ONE PLATFORM</small></div>
+        <div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Zap size={38}/><b>TEXTORA</b><small>ONE PLATFORM</small></div>
         <div className="node node-sms"><MessageSquareText/><span>SMS</span></div><div className="node node-voice"><AudioLines/><span>VOICE</span></div><div className="node node-api"><Code2/><span>API</span></div><div className="node node-wallet"><Wallet/><span>WALLET</span></div>
       </div>
     </section>
@@ -385,7 +385,7 @@ function App() {
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
     <AuthPanel auth={auth} setAuth={setAuth} memberships={memberships} setMemberships={setMemberships} config={config}/>
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.1</span></footer>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>TEXT<span className="brand-light">ORA</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.1</span></footer>
   </main>;
 }
 export default App;

@@ -35,7 +35,7 @@ export const collectProvider = () => process.env.COLLECTIONS_PROVIDER || 'mock';
 export async function startCollection(client: PoolClient, c: { tenantId: string; source: 'invoice' | 'link' | 'ussd'; invoiceId?: string | null; linkId?: string | null; ussdSessionId?: string | null; phone: string; name?: string | null; network: string; amount: number; description: string }) {
   const provider = collectProvider(); const adapter = collectAdapters[provider];
   if (!adapter) throw Object.assign(new Error('No payment provider is configured.'), { status: 409, code: 'provider_unavailable' });
-  const reference = 'UCP' + crypto.randomBytes(8).toString('hex').toUpperCase();
+  const reference = 'TXR' + crypto.randomBytes(8).toString('hex').toUpperCase();
   const row = (await client.query(`INSERT INTO collections(tenant_id,source,invoice_id,link_id,ussd_session_id,payer_phone,payer_name,network,amount,provider_code,provider_reference,description)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`, [c.tenantId, c.source, c.invoiceId || null, c.linkId || null, c.ussdSessionId || null, c.phone, c.name || null, c.network, c.amount, provider, reference, c.description.slice(0, 200)])).rows[0];
   const r = await adapter.requestPayment({ reference, phone: c.phone, network: c.network, amount: c.amount, description: c.description }).catch(e => ({ status: 'failed' as const, reason: String(e?.message || 'provider_error').slice(0, 120) }));

@@ -74,4 +74,4 @@ export function createEmailSender(db: Pool): EmailSender {
 }
 
 export const appBaseUrl = () => (process.env.APP_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '');
-export const brandName = () => process.env.BRAND_NAME || 'Unified Communications';
+export const brandName = () => process.env.BRAND_NAME || 'Textora';

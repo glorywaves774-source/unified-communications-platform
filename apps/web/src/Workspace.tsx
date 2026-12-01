@@ -30,7 +30,7 @@ export function Workspace({ auth, setAuth, memberships, config, onLogout }: { au
   const [section, setSection] = useState(current()); const [navOpen, setNavOpen] = useState(false); const [switching, setSwitching] = useState(false); const [flash, setFlashMsg] = useState(peekFlash);
   useEffect(() => { clearFlash(); }, []);
   useEffect(() => { const f = () => { setSection(current()); setNavOpen(false); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
-  useEffect(() => { const s = SECTIONS.find(x => x.id === section); document.title = `${s?.title || 'Dashboard'} · Unified Communications`; }, [section]);
+  useEffect(() => { const s = SECTIONS.find(x => x.id === section); document.title = `${s?.title || 'Dashboard'} · Textora`; }, [section]);
   const visible = SECTIONS.filter(s => !s.ownerOnly || auth.user.isPlatformOwner);
   const sec = visible.find(s => s.id === section) || visible[0];
   const org = memberships.find(o => o.id === auth.activeOrganisationId);
@@ -56,7 +56,7 @@ export function Workspace({ auth, setAuth, memberships, config, onLogout }: { au
   return <div className="app-shell">
     <a className="skip-link" href="#main">Skip to content</a>
     <aside className={`app-nav ${navOpen ? 'open' : ''}`} aria-label="Main menu">
-      <a className="brand" href="#/dashboard"><span className="brand-mark"><Zap size={17} /></span><span>UNIFIED<span className="brand-light">COMMS</span></span></a>
+      <a className="brand" href="#/dashboard"><span className="brand-mark"><Zap size={17} /></span><span>TEXT<span className="brand-light">ORA</span></span></a>
       <nav><ul>{visible.map(({ id, label, icon: Icon }) => <li key={id}><a href={`#/${id}`} aria-current={sec.id === id ? 'page' : undefined}><Icon size={16} /> {label}</a></li>)}</ul></nav>
       <button type="button" className="nav-signout" onClick={onLogout}><LogOut size={15} /> Sign out</button>
     </aside>

@@ -396,7 +396,7 @@ export function mountEngagement(app: express.Express, db: Pool, authenticate: ex
   app.post('/api/v1/webhooks/payments/:providerCode', asyncRoute(async (req, res) => {
     if (!webhookAuthorised(req, res)) return;
     const ref = String(req.body?.reference || ''); const status = req.body?.status;
-    if (!/^UCP[0-9A-F]{16}$/.test(ref) || !['successful', 'failed'].includes(status)) return res.status(400).json({ error: 'invalid_callback' });
+    if (!/^(TXR|UCP)[0-9A-F]{16}$/.test(ref) || !['successful', 'failed'].includes(status)) return res.status(400).json({ error: 'invalid_callback' });
     const target = (await db.query('SELECT * FROM collection_for_reference($1)', [ref])).rows[0];
     if (!target) return res.status(404).json({ error: 'unknown_reference' });
     const r = await asTenant(target.tenant_id, async () => {
@@ -454,7 +454,7 @@ export function mountEngagement(app: express.Express, db: Pool, authenticate: ex
     res.status(201).json({ reference: out.c.provider_reference, status: 'pending', message: `Check your phone: approve GHS ${amount.toFixed(2)} on ${NETWORK_NAMES[network]} with your PIN.` });
   }));
   app.get('/api/v1/public/pay/:code/status/:reference', asyncRoute(async (req, res) => {
-    if (!PAY_CODE.test(req.params.code) || !/^UCP[0-9A-F]{16}$/.test(req.params.reference)) return res.status(404).json({ error: 'not_found' });
+    if (!PAY_CODE.test(req.params.code) || !/^(TXR|UCP)[0-9A-F]{16}$/.test(req.params.reference)) return res.status(404).json({ error: 'not_found' });
     const t = (await db.query('SELECT * FROM payment_target($1)', [req.params.code])).rows[0];
     const ref = (await db.query('SELECT * FROM collection_for_reference($1)', [req.params.reference])).rows[0];
     if (!t || !ref || t.tenant_id !== ref.tenant_id) return res.status(404).json({ error: 'not_found' });

@@ -298,3 +298,4 @@ body::after{width:40vw;height:40vw;right:-10vw;top:-8vh;background:radial-gradie
   .phone-sim{transform:none!important}
 }
 html,body{overflow-x:clip}
+.core b{font-size:16px!important;letter-spacing:2.4px!important}

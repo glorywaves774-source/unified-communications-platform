@@ -58,5 +58,7 @@ services:
       # virtual-number screens can be tried. Refused when NODE_ENV=production.
       - key: PREVIEW_TEST_NUMBERS
         value: "true"
+      - key: BRAND_NAME
+        value: Textora
       - key: LOG_REQUESTS
         value: "true"
