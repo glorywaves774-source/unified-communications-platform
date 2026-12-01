@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { Users, Activity, ArrowUpRight, AudioLines, Blocks, Code2, CreditCard, Headphones, MessageSquareText, Receipt, ShieldCheck, Wallet, Zap, PhoneCall, Radio, Headset, ListChecks } from 'lucide-react';
-import { API, apiFetch, resetCsrf } from './api';
-import { MessagingStudio } from './MessagingStudio';
+import { API, apiFetch, resetCsrf, setFlash } from './api';
+import { Workspace, type AuthConfig } from './Workspace';
 
 const services = [
   { icon: MessageSquareText, title: 'SMS Messaging', detail: 'Bulk, transactional, scheduled messaging and delivery reporting.', status: 'Planned' },
@@ -16,7 +16,7 @@ const services = [
 
 export type AuthState = { user:{email:string;fullName:string;emailVerified:boolean;mfaEnabled:boolean;isPlatformOwner:boolean}; organisations:Array<{id:string;display_name:string;role:string}>; activeOrganisationId:string|null };
 // An empty VITE_API_URL means same-origin (portal and API served together, as in the online preview).
-function WalletPanel({auth}:{auth:AuthState}) {
+export function WalletPanel({auth}:{auth:AuthState}) {
   const [summary,setSummary]=useState<any>(null); const [payments,setPayments]=useState<any[]>([]); const [amount,setAmount]=useState(''); const [provider,setProvider]=useState(''); const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
   async function load(){try{const [s,p]=await Promise.all([api('/api/v1/billing/summary'),api('/api/v1/payments')]);setSummary(s);setPayments(p.payments)}catch(e){setMessage(e instanceof Error?e.message:'Unable to load billing data.')}}
@@ -38,7 +38,7 @@ function WalletPanel({auth}:{auth:AuthState}) {
 }
 
 
-function SmsPanel({auth}:{auth:AuthState}) {
+export function SmsPanel({auth}:{auth:AuthState}) {
   const [contacts,setContacts]=useState<any[]>([]); const [senders,setSenders]=useState<any[]>([]); const [campaigns,setCampaigns]=useState<any[]>([]);
   const [phone,setPhone]=useState(''); const [contactName,setContactName]=useState(''); const [sender,setSender]=useState(''); const [campaignName,setCampaignName]=useState(''); const [message,setMessage]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
@@ -50,7 +50,7 @@ function SmsPanel({auth}:{auth:AuthState}) {
   return <section className="sms-panel glass"><div className="billing-head"><div><div className="eyebrow">M4 · SMS ENGINE</div><h2>Messaging, <em>with proof.</em></h2><p>Tenant-scoped contacts, consent, sender IDs, campaigns and delivery states. The local mock provider never pretends that acceptance equals delivery.</p></div><MessageSquareText size={34}/></div><div className="sms-grid"><form className="payment-form" onSubmit={addContact}><div className="eyebrow">ADD CONTACT</div><label htmlFor="f-phone-number-3">Phone number</label><input id="f-phone-number-3" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+233..." required/><label htmlFor="f-full-name-4">Full name</label><input id="f-full-name-4" value={contactName} onChange={e=>setContactName(e.target.value)} placeholder="Contact name"/><button className="auth-button primary" disabled={busy}>Add opted-in contact</button></form><form className="payment-form" onSubmit={addSender}><div className="eyebrow">SENDER ID</div><label htmlFor="f-sender-name-5">Sender name</label><input id="f-sender-name-5" value={sender} onChange={e=>setSender(e.target.value)} placeholder="YourBrand" required maxLength={11}/><button className="auth-button secondary" disabled={busy}>Create sender request</button><p className="auth-hint">Approval is controlled by the platform review workflow.</p></form><form className="payment-form" onSubmit={createCampaign}><div className="eyebrow">CAMPAIGN</div><label htmlFor="f-campaign-name-6">Campaign name</label><input id="f-campaign-name-6" value={campaignName} onChange={e=>setCampaignName(e.target.value)} required/><label htmlFor="f-message-7">Message</label><textarea id="f-message-7" className="sms-textarea" value={message} onChange={e=>setMessage(e.target.value)} required maxLength={1600}/><button className="auth-button primary" disabled={busy}>Create campaign</button></form></div><div className="sms-summary"><div><strong>{contacts.length}</strong><span>Contacts</span></div><div><strong>{senders.filter(x=>x.status==='approved').length}</strong><span>Approved senders</span></div><div><strong>{campaigns.length}</strong><span>Campaigns</span></div><div><strong>MOCK</strong><span>Provider</span></div></div>{campaigns.length>0&&<div className="payment-list"><div className="eyebrow">RECENT CAMPAIGNS</div>{campaigns.slice(0,5).map(c=><div className="payment-row" key={c.id}><MessageSquareText size={15}/><span><b>{c.name}</b><small>{c.message_count} messages · {c.delivered_count} delivered · {c.failed_count} failed</small></span><strong>{c.status}<small>{c.sender_id}</small></strong></div>)}</div>}{notice&&<div className="auth-message">{notice}</div>}</section>;
 }
 
-function ContactCentrePanel({auth}:{auth:AuthState}) {
+export function ContactCentrePanel({auth}:{auth:AuthState}) {
   const [queues,setQueues]=useState<any[]>([]); const [agents,setAgents]=useState<any[]>([]); const [items,setItems]=useState<any[]>([]); const [summary,setSummary]=useState<any>(null);
   const [queueName,setQueueName]=useState('Customer Support'); const [agentName,setAgentName]=useState(auth.user.fullName); const [presence,setPresence]=useState('available'); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
@@ -71,7 +71,7 @@ function ContactCentrePanel({auth}:{auth:AuthState}) {
     {notice&&<div className="auth-message" role="status">{notice}</div>}</section>;
 }
 
-function VoiceBroadcastPanel({auth}:{auth:AuthState}) {
+export function VoiceBroadcastPanel({auth}:{auth:AuthState}) {
   const [campaigns,setCampaigns]=useState<any[]>([]); const [contacts,setContacts]=useState<any[]>([]); const [name,setName]=useState(''); const [message,setMessage]=useState(''); const [fromNumber,setFromNumber]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
   async function load(){try{const [c,g]=await Promise.all([api('/api/v1/sms/contacts'),api('/api/v1/voice/broadcasts')]);setContacts(c.contacts.filter((x:any)=>x.consent_status==='opted_in'));setCampaigns(g.campaigns)}catch(e){setNotice(e instanceof Error?e.message:'Unable to load broadcast data.')}}
@@ -81,7 +81,7 @@ function VoiceBroadcastPanel({auth}:{auth:AuthState}) {
   return <section className="sms-panel glass"><div className="billing-head"><div><div className="eyebrow">M6 · VOICE BROADCASTING & TTS</div><h2>Speak once. <em>Reach many.</em></h2><p>Consent-aware voice campaigns, TTS asset orchestration and persisted call attempts. This release uses mock providers only.</p></div><Radio size={34}/></div><div className="sms-grid"><form className="payment-form" onSubmit={create}><div className="eyebrow">CREATE BROADCAST</div><label htmlFor="f-campaign-name-11">Campaign name</label><input id="f-campaign-name-11" value={name} onChange={e=>setName(e.target.value)} placeholder="Community announcement" required/><label htmlFor="f-message-12">Message</label><textarea id="f-message-12" value={message} onChange={e=>setMessage(e.target.value)} placeholder="Enter the spoken message…" rows={5} required/><label htmlFor="f-caller-number-13">Caller number</label><input id="f-caller-number-13" value={fromNumber} onChange={e=>setFromNumber(e.target.value)} placeholder="+233..." required/><button className="auth-button primary" disabled={busy}><PhoneCall size={15}/>{busy?'Working…':'Create + generate TTS'}</button><p className="auth-hint">Only contacts with active opt-in consent are eligible. No real calls are placed.</p></form><div className="payment-list"><div className="eyebrow">CAMPAIGN QUEUE</div>{campaigns.length===0?<p className="empty-copy">No voice broadcasts yet.</p>:campaigns.slice(0,8).map(c=><div className="payment-row" key={c.id}><AudioLines size={15}/><span><b>{c.name}</b><small>{c.total_targets} targets · {c.status}</small></span><strong><button className="auth-button secondary" disabled={busy||c.status==='queued'||c.status==='running'||c.status==='completed'||c.status==='cancelled'} onClick={()=>queue(c.id)}>Queue</button></strong></div>)}</div></div>{notice&&<div className="auth-message">{notice}</div>}</section>;
 }
 
-function OmnichannelPanel({auth}:{auth:AuthState}) {
+export function OmnichannelPanel({auth}:{auth:AuthState}) {
   const [customers,setCustomers]=useState<any[]>([]); const [threads,setThreads]=useState<any[]>([]); const [messages,setMessages]=useState<any[]>([]);
   const [customerName,setCustomerName]=useState(''); const [address,setAddress]=useState(''); const [channel,setChannel]=useState('whatsapp'); const [newMessage,setNewMessage]=useState(''); const [reply,setReply]=useState(''); const [selected,setSelected]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
@@ -103,7 +103,7 @@ function OmnichannelPanel({auth}:{auth:AuthState}) {
     {notice&&<div className="auth-message" role="status">{notice}</div>}</section>;
 }
 
-function IvrPanel({auth}:{auth:AuthState}) {
+export function IvrPanel({auth}:{auth:AuthState}) {
   const [flows,setFlows]=useState<any[]>([]); const [name,setName]=useState('Main customer service'); const [digits,setDigits]=useState('1'); const [selected,setSelected]=useState(''); const [result,setResult]=useState<any>(null); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
   async function api(path:string,options:RequestInit={}){return apiFetch(path,options);}
   async function load(){try{const data=await api('/api/v1/ivr/flows');setFlows(data.flows);if(!selected&&data.flows.length)setSelected(data.flows[0].id);}catch(e){setNotice(e instanceof Error?e.message:'Unable to load IVR flows.');}}
@@ -119,7 +119,7 @@ function IvrPanel({auth}:{auth:AuthState}) {
 }
 
 
-function ResellerPanel({auth}:{auth:AuthState}) {
+export function ResellerPanel({auth}:{auth:AuthState}) {
   const [profile,setProfile]=useState<any>(null); const [customers,setCustomers]=useState<any[]>([]); const [summary,setSummary]=useState<any>(null); const [rules,setRules]=useState<any[]>([]);
   const [legalName,setLegalName]=useState(''); const [contactEmail,setContactEmail]=useState(auth.user.email); const [organisationName,setOrganisationName]=useState(''); const [ownerUserId,setOwnerUserId]=useState('');
   const [serviceCode,setServiceCode]=useState('sms'); const [cost,setCost]=useState(''); const [price,setPrice]=useState(''); const [brandName,setBrandName]=useState(''); const [supportEmail,setSupportEmail]=useState(''); const [customDomain,setCustomDomain]=useState(''); const [notice,setNotice]=useState(''); const [busy,setBusy]=useState(false);
@@ -148,7 +148,7 @@ const toAuthState=(data:any):AuthState=>({user:{email:data.user.email,fullName:d
 /** Reads and immediately removes single-use tokens from the address bar (keeps them out of history and referrers). */
 function takeUrlToken(name:string):string|null{const url=new URL(window.location.href);const value=url.searchParams.get(name);if(value){url.searchParams.delete(name);window.history.replaceState(null,'',url.pathname+url.search+url.hash);}return value;}
 
-function SecurityPanel({auth,onChange}:{auth:AuthState;onChange:(patch:Partial<AuthState['user']>)=>void}) {
+export function SecurityPanel({auth,onChange}:{auth:AuthState;onChange:(patch:Partial<AuthState['user']>)=>void}) {
   const [status,setStatus]=useState<{enabled:boolean;recoveryCodesRemaining:number}|null>(null);
   const [step,setStep]=useState<'idle'|'password'|'scan'|'codes'|'disable'|'regen'>('idle');
   const [password,setPassword]=useState(''); const [code,setCode]=useState(''); const [useRecovery,setUseRecovery]=useState(false);
@@ -198,7 +198,7 @@ function SecurityPanel({auth,onChange}:{auth:AuthState;onChange:(patch:Partial<A
 }
 
 const COMPLIANCE_STATUS:Record<string,string>={not_started:'Not started',in_preparation:'In preparation',submitted:'Submitted',under_review:'Under review',approved:'Approved',rejected:'Rejected',not_applicable:'Not applicable'};
-function CompliancePanel() {
+export function CompliancePanel() {
   const [data,setData]=useState<any>(null); const [selected,setSelected]=useState<string>(''); const [detail,setDetail]=useState<any>(null);
   const [form,setForm]=useState<any>({}); const [ev,setEv]=useState({title:'',documentReference:'',documentSha256:''}); const [act,setAct]=useState({description:'',owner:'',dueDate:''});
   const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
@@ -265,13 +265,12 @@ function CompliancePanel() {
   </section>;
 }
 
-function AuthPanel() {
+type Membership={id:string;display_name:string;role:string};
+function AuthPanel({auth,setAuth,setMemberships,memberships,config}:{auth:AuthState|null;setAuth:(a:AuthState|null)=>void;memberships:Membership[];setMemberships:(m:Membership[])=>void;config:AuthConfig}) {
   const [view,setView]=useState<View>('login');
   const [email,setEmail]=useState(''); const [password,setPassword]=useState(''); const [confirm,setConfirm]=useState('');
   const [fullName,setFullName]=useState(''); const [organisationName,setOrganisationName]=useState('');
   const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false);
-  const [auth,setAuth]=useState<AuthState|null>(null);
-  const [memberships,setMemberships]=useState<Array<{id:string;display_name:string;role:string}>>([]);
   const [challenge,setChallenge]=useState(''); const [mfaCode,setMfaCode]=useState(''); const [useRecovery,setUseRecovery]=useState(false);
   const [resetToken,setResetToken]=useState('');
   async function call(path:string,body?:unknown){return apiFetch(path,{method:body?'POST':'GET',...(body?{body:JSON.stringify(body)}:{})});}
@@ -279,14 +278,14 @@ function AuthPanel() {
   useEffect(()=>{
     const verify=takeUrlToken('verify_email'); const reset=takeUrlToken('reset_password');
     (async()=>{
-      if(verify){try{await call('/api/v1/auth/email/verify',{token:verify});setMessage('Email address verified. Thank you.')}catch(e){setMessage(e instanceof Error?e.message:'Verification failed.')}}
+      if(verify){try{await call('/api/v1/auth/email/verify',{token:verify});setMessage('Email address verified. Thank you.');setFlash('Email address verified. Thank you.')}catch(e){setMessage(e instanceof Error?e.message:'Verification failed.')}}
       if(reset){setResetToken(reset);setView('reset');setMessage('Choose a new password.')}
       try{await refreshMe()}catch{}
     })();
   },[]);
   function signedIn(data:any,note:string){setAuth(toAuthState(data));setMemberships(data.organisations||[data.organisation]);setMessage(note);setPassword('');setChallenge('');setMfaCode('');call('/api/v1/organisations').then(d=>setMemberships(d.organisations)).catch(()=>{});}
   async function submit(e:FormEvent){e.preventDefault();setBusy(true);setMessage('');try{
-    if(view==='register'){const data=await call('/api/v1/auth/register',{email,password,fullName,organisationName});signedIn(data,data.verificationEmailSent===false?'Account created, but the verification email could not be sent. Use "Resend" below.':'Account created. Check your inbox to verify your email address.');}
+    if(view==='register'){const data=await call('/api/v1/auth/register',{email,password,fullName,organisationName});signedIn(data,!config.emailVerificationRequired?'Account created.':data.verificationEmailSent===false?'Account created, but the verification email could not be sent. Use "Resend" below.':'Account created. Check your inbox to verify your email address.');}
     else{const data=await call('/api/v1/auth/login',{email,password});if(data.mfaRequired){setChallenge(data.challengeToken);setView('mfa');setPassword('');setMessage('');}else signedIn(data,'Signed in successfully.');}
   }catch(err){setMessage(err instanceof Error?err.message:'Authentication failed.')}finally{setBusy(false)}}
   async function submitMfa(e:FormEvent){e.preventDefault();setBusy(true);setMessage('');try{const data=await call('/api/v1/auth/mfa/verify',useRecovery?{challengeToken:challenge,recoveryCode:mfaCode}:{challengeToken:challenge,code:mfaCode.trim()});setView('login');signedIn(data,'Signed in successfully.')}catch(err){const msg=err instanceof Error?err.message:'Verification failed.';setMessage(msg);if(/expired|too many|already used/i.test(msg)){setView('login');setChallenge('')}}finally{setBusy(false)}}
@@ -307,21 +306,30 @@ function AuthPanel() {
   else if(view==='mfa') card=<form onSubmit={submitMfa}><div className="eyebrow">TWO-STEP SIGN-IN</div><p>{useRecovery?'Enter one of your recovery codes.':'Enter the 6-digit code from your authenticator app.'}</p><label htmlFor="mfa-code">{useRecovery?'Recovery code':'Authentication code'}</label><input id="mfa-code" value={mfaCode} onChange={e=>setMfaCode(e.target.value)} inputMode={useRecovery?'text':'numeric'} autoComplete="one-time-code" pattern={useRecovery?undefined:'[0-9]{6}'} maxLength={useRecovery?14:6} autoFocus required/><button className="auth-button primary" disabled={busy}>{busy?'Checking…':'Verify and sign in'}</button><button type="button" className="link-button" onClick={()=>{setUseRecovery(!useRecovery);setMfaCode('')}}>{useRecovery?'Use authenticator code instead':'Lost your phone? Use a recovery code'}</button><button type="button" className="link-button" onClick={()=>{go('login');setChallenge('')}}>Cancel</button>{status}</form>;
   else if(view==='forgot') card=<form onSubmit={submitForgot}><div className="eyebrow">RESET PASSWORD</div><p>Enter your account email. If an account exists, we'll send a reset link valid for 30 minutes.</p><label htmlFor="forgot-email">Email address</label><input id="forgot-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/><button className="auth-button primary" disabled={busy}>Send reset link</button><button type="button" className="link-button" onClick={()=>go('login')}>Back to sign in</button>{status}</form>;
   else if(view==='reset') card=<form onSubmit={submitReset}><div className="eyebrow">CHOOSE A NEW PASSWORD</div><label htmlFor="reset-password">New password</label><input id="reset-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><label htmlFor="reset-confirm">Confirm new password</label><input id="reset-confirm" type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy||!resetToken}>Set new password</button><p className="auth-hint">All signed-in devices will be signed out.</p>{status}</form>;
-  else card=<>{tabs}<form onSubmit={submit}>{view==='register'&&<><label htmlFor="auth-full-name">Full name</label><input id="auth-full-name" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required minLength={2}/><label htmlFor="auth-organisation">Organisation name</label><input id="auth-organisation" value={organisationName} onChange={e=>setOrganisationName(e.target.value)} required minLength={2}/></>}<label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={view==='login'?'current-password':'new-password'} minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy}>{busy?'Please wait…':view==='login'?'Sign in securely':'Create organisation account'}</button>{view==='login'&&<button type="button" className="link-button" onClick={()=>go('forgot')}>Forgot password?</button>}{status}</form><p className="auth-hint">Passwords require 12 to 128 characters. New accounts verify their email address before using the workspace.</p></>;
-  const verified=Boolean(auth?.user.emailVerified);
+  else card=<>{tabs}<form onSubmit={submit}>{view==='register'&&<><label htmlFor="auth-full-name">Full name</label><input id="auth-full-name" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required minLength={2}/><label htmlFor="auth-organisation">Organisation name</label><input id="auth-organisation" value={organisationName} onChange={e=>setOrganisationName(e.target.value)} required minLength={2}/></>}<label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={view==='login'?'current-password':'new-password'} minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy}>{busy?'Please wait…':view==='login'?'Sign in securely':'Create organisation account'}</button>{view==='login'&&<button type="button" className="link-button" onClick={()=>go('forgot')}>Forgot password?</button>}{status}</form><p className="auth-hint">Passwords require 12 to 128 characters.{config.emailVerificationRequired?' New accounts verify their email address before using the workspace.':''}</p></>;
   return <>
     <section id="account" className="auth-section"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
-    {auth&&verified&&<>{auth.user.isPlatformOwner&&<CompliancePanel/>}<SecurityPanel auth={auth} onChange={patch=>setAuth({...auth,user:{...auth.user,...patch}})}/><WalletPanel auth={auth}/><SmsPanel auth={auth}/><MessagingStudio auth={auth}/><VoiceBroadcastPanel auth={auth}/><ContactCentrePanel auth={auth}/><OmnichannelPanel auth={auth}/><IvrPanel auth={auth}/><ResellerPanel auth={auth}/></>}
   </>;
 }
 
 function App() {
   const [apiStatus, setApiStatus] = useState('Checking API');
+  const [auth,setAuth]=useState<AuthState|null>(null); const [memberships,setMemberships]=useState<Membership[]>([]);
+  const [config,setConfig]=useState<AuthConfig>({emailVerificationRequired:true,emailConnected:false,environment:''});
+  const [checked,setChecked]=useState(false);
   useEffect(() => {
     fetch(`${API}/health`).then(r => r.ok ? r.json() : Promise.reject())
       .then(data => setApiStatus(data.status === 'ok' ? 'API online' : 'API unavailable'))
       .catch(() => setApiStatus('API not connected'));
+    fetch(`${API}/api/v1/auth/config`).then(r=>r.ok?r.json():null).then(c=>{if(c)setConfig(c)}).catch(()=>{});
+    // Skip the session check when arriving from an email link: the auth panel handles those first.
+    const fromEmail=/[?&](verify_email|reset_password)=/.test(window.location.search);
+    (fromEmail?Promise.resolve():apiFetch('/api/v1/auth/me').then(d=>{setAuth(toAuthState(d));setMemberships(d.organisations||[]);}).catch(()=>{})).finally(()=>setChecked(true));
   }, []);
+  async function logout(){try{await apiFetch('/api/v1/auth/logout',{method:'POST'})}catch{} resetCsrf(); setAuth(null); setMemberships([]); window.history.replaceState(null,'',window.location.pathname); }
+  const ready=Boolean(auth&&(auth.user.emailVerified||!config.emailVerificationRequired)&&auth.activeOrganisationId);
+  if(!checked) return <main className="shell app-loading" aria-busy="true"><p>Loading…</p></main>;
+  if(ready&&auth) return <Workspace auth={auth} setAuth={setAuth} memberships={memberships} config={config} onLogout={logout}/>;
   return <main className="shell">
     <nav className="nav glass">
       <a className="brand" href="#"><span className="brand-mark"><Zap size={19}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></a>
@@ -358,11 +366,11 @@ function App() {
       </div>
     </section>
     <section id="status" className="status-panel">
-      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.6.0 adds the Messaging Studio: groups, templates, scheduled and birthday SMS, unsubscribe links, reports and a developer API with OTP.</p></div>
+      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.7.0: a full workspace after sign-in, two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
-    <AuthPanel />
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.6.0</span></footer>
+    <AuthPanel auth={auth} setAuth={setAuth} memberships={memberships} setMemberships={setMemberships} config={config}/>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.7.0</span></footer>
   </main>;
 }
 export default App;

@@ -20,3 +20,7 @@ export async function apiFetch(path:string,options:RequestInit={}){
   const data=await response.json(); if(!response.ok) throw new Error(data.message||data.error||'Request failed'); return data;
 }
 export const resetCsrf = () => { csrfToken = ''; };
+/** One-time message shown at the top of the workspace (e.g. after verifying an email link). */
+export const setFlash = (m: string) => { try { sessionStorage.setItem('ucp_flash', m); } catch { /* storage unavailable */ } };
+export const peekFlash = () => { try { return sessionStorage.getItem('ucp_flash') || ''; } catch { return ''; } };
+export const clearFlash = () => { try { sessionStorage.removeItem('ucp_flash'); } catch { /* storage unavailable */ } };

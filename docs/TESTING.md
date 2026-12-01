@@ -1,4 +1,4 @@
-# Testing guide (v17)
+# Testing guide (v18)
 
 All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
 
@@ -27,6 +27,13 @@ All commands run from the repository root. They need PostgreSQL to be running (`
 | Database outage + concurrency tests | part of `npm test` |
 | Load test | `npm run build`, then start the API with `API_RATE_LIMIT_PER_MINUTE=1000000` (`npm run start --workspace @ucp/api`), then `node tests/load/run-load.mjs http://127.0.0.1:4100 15 50` |
 | Accessibility audit | `npm run dev`, then `python tests/browser/a11y_audit.py` |
+
+## v18 additions
+| What | How |
+|---|---|
+| Two-way SMS / USSD / payments API tests | part of `npm test` (`engagement.db.test.ts`, `engagement.test.ts`) |
+| Workspace browser test | start the dev server in preview mode: `REQUIRE_EMAIL_VERIFICATION=false PROVIDER_WEBHOOK_SECRET=<24+ chars> API_RATE_LIMIT_PER_MINUTE=5000 npm run dev`, then `python tests/browser/workspace_flow.py` |
+| Other browser suites | run with email confirmation ON (the default): they follow the emailed link, then use the side menu |
 
 ## v17 additions
 | What | How |

@@ -43,6 +43,8 @@ with sync_playwright() as p:
     expect(pg.get_by_text("Verify your email address.", exact=True)).to_be_visible(timeout=10000)
     body = psql(f"SELECT body_text FROM email_outbox WHERE to_address='{EMAIL}' ORDER BY created_at DESC LIMIT 1")
     pg.goto(re.search(r"(http\S+verify_email=[A-Za-z0-9_-]+)", body).group(1), wait_until="networkidle")
+    expect(pg.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible(timeout=15000)
+    pg.get_by_role("navigation").get_by_role("link", name="Bulk SMS").click()
     studio = pg.locator("#studio"); expect(studio).to_be_visible(timeout=15000)
     check("Messaging Studio visible after sign-in", True)
     check("warns that an approved sender ID is needed", studio.get_by_text("You need an approved sender ID").count() == 1)

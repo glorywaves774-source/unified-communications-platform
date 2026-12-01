@@ -78,3 +78,41 @@ footer{display:flex;justify-content:space-between;align-items:center;border-top:
 @media(max-width:1100px){.studio-grid{grid-template-columns:1fr 1fr}.report-grid{grid-template-columns:repeat(3,1fr)}}@media(max-width:760px){.studio-grid{grid-template-columns:1fr}.report-grid{grid-template-columns:repeat(2,1fr)}}
 .docs pre:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .payment-form .merge-row button.chip,.payment-form .link-button{width:auto}
+/* v18 application shell */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:-999px;top:8px;z-index:50;background:#75f0df;color:#07111f;padding:8px 12px;border-radius:8px;font-weight:700}.skip-link:focus{left:8px}
+.app-loading{min-height:100vh;display:grid;place-items:center;color:#91a6bb}
+.app-shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.app-nav{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:18px;padding:22px 14px;border-right:1px solid #ffffff12;background:#06101cdd;backdrop-filter:blur(12px);overflow-y:auto}
+.app-nav .brand{font-size:13px;padding:0 8px}.app-nav ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.app-nav a[href^="#/"]{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#a9bfd3;text-decoration:none;font:600 12.5px Manrope,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+.app-nav a[href^="#/"]:hover{background:#ffffff0a;color:#e6f4ff}.app-nav a[aria-current="page"]{background:linear-gradient(115deg,#75f0df22,#8bb2ff1c);color:#8ff3e5;box-shadow:inset 2px 0 0 #75f0df}
+.app-nav a:focus-visible,.nav-signout:focus-visible,.nav-toggle:focus-visible,.dash-tile:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.nav-signout{margin-top:auto;display:flex;align-items:center;gap:8px;background:none;border:1px solid #ffffff18;color:#a9bfd3;border-radius:10px;padding:10px 12px;font:600 12px Manrope,system-ui,sans-serif;cursor:pointer}.nav-signout:hover{color:#fff;border-color:#ffffff33}
+.app-main{min-width:0;display:flex;flex-direction:column}
+.app-top{display:flex;align-items:center;gap:16px;padding:20px 28px;border-bottom:1px solid #ffffff10;position:sticky;top:0;z-index:5;background:#07111fe6;backdrop-filter:blur(12px)}
+.app-title{flex:1;min-width:0}.app-title h1{font-size:22px;letter-spacing:-.6px;margin:0}.app-title p{margin:3px 0 0;font-size:11.5px;color:#91a6bb}
+.app-user{display:flex;align-items:center;gap:10px}.app-user select{height:36px;border-radius:9px;border:1px solid #a9c8df36;background:#071827;color:#edf5ff;padding:0 10px;font:12px Manrope,system-ui,sans-serif}
+.org-name{font-size:12px;color:#c7d8e8;font-weight:600}.user-chip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(115deg,#75f0df,#8bb2ff);color:#07111f;font:800 12px Manrope,system-ui,sans-serif}
+.nav-toggle{display:none;background:none;border:1px solid #ffffff22;color:#e6f4ff;border-radius:9px;width:38px;height:38px;cursor:pointer;place-items:center}
+.preview-banner{margin:14px 28px 0;font-size:11.5px;line-height:1.6;color:#ffd38a;background:#ffb44a14;border:1px solid #ffb44a40;border-radius:10px;padding:10px 14px}
+.app-content{padding:22px 28px 60px;outline:none}
+.app-content :is(.billing-panel,.sms-panel,.security-panel,.compliance-panel){margin:0 0 22px!important}
+.dash-tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.dash-tile{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:14px;text-decoration:none;color:inherit}.dash-tile span{font-size:10.5px;color:#91a6bb}.dash-tile strong{font-size:20px;color:#eaf8ff;letter-spacing:-.5px}.dash-tile:hover{border-color:#75f0df55}
+.dash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.dash-card{border-radius:16px;padding:20px}.dash-card h2{font-size:18px;margin:8px 0 10px;display:flex;align-items:center;gap:8px}
+.dash-card a,.empty-copy a{color:#8fd9f0}.checklist{list-style:none;padding:0;margin:0;display:grid;gap:9px}.checklist li{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#c7d8e8}.checklist .ok{color:#75f0df}
+.payment-row.unread b{color:#fff}.payment-row.unread{box-shadow:inset 3px 0 0 #75f0df;padding-left:8px}
+.inline-reply{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;padding:0 0 12px}.inline-reply label{grid-column:1/-1;font-size:10px;color:#a9c0d4}.inline-reply input{height:40px;border-radius:10px;border:1px solid #a9c8df36;background:#071827;color:#edf5ff;padding:0 12px}.inline-reply .auth-button{margin:0;width:auto}
+.ussd-editor{max-height:820px;overflow:auto}.ussd-node{border:1px solid #ffffff14;border-radius:12px;padding:8px 12px 12px;margin:10px 0 0;display:grid;gap:4px}.ussd-node legend{font:600 11px 'DM Mono',ui-monospace,monospace;color:#8ff3e5;padding:0 6px}
+.sms-textarea.small{min-height:56px}.opt-row{display:grid;grid-template-columns:44px 1fr 110px auto;gap:6px;align-items:center;margin-top:6px}.opt-row input,.opt-row select{height:36px!important;margin:0!important}.opt-row .auth-button{margin:0;width:auto}
+form.opt-row{grid-template-columns:1fr auto}
+.phone-sim{background:#020a12;border:8px solid #1b2a3a;border-radius:22px;padding:14px;min-height:240px;margin:8px 0}.phone-sim small{display:block;font-size:10px;color:#9fb4c7;margin-bottom:10px}.phone-sim pre{white-space:pre-wrap;font:13px/1.5 'DM Mono',ui-monospace,monospace;color:#e6f4ff;margin:0}
+.bars{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;height:150px;align-items:end;margin-top:12px}.bars div{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}.bars i{display:block;width:100%;background:linear-gradient(180deg,#75f0df,#8bb2ff);border-radius:4px 4px 0 0}.bars small{font-size:9px;color:#9fb4c7}
+.qr{background:#fff;border-radius:8px;padding:4px}
+.pay-card{max-width:460px;text-align:left!important}.pay-card form{display:grid;gap:8px}.pay-card label{font:10px 'DM Mono',ui-monospace,monospace;letter-spacing:.8px;color:#a9c0d4;margin-top:6px}.pay-card input,.pay-card select{height:44px;border-radius:10px;border:1px solid #a9c8df36;background:#071827;color:#edf5ff;padding:0 12px;font:13px Manrope,system-ui,sans-serif}.pay-amounts{font-size:13px!important;color:#c7d8e8!important}
+@media(max-width:1200px){.dash-tiles{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.app-shell{grid-template-columns:1fr}.app-nav{position:fixed;inset:0 auto 0 0;width:260px;z-index:20;transform:translateX(-100%);transition:transform .2s}.app-nav.open{transform:none}.nav-toggle{display:grid}.dash-grid{grid-template-columns:1fr}.app-top{padding:14px 16px}.app-content{padding:16px}.preview-banner{margin:12px 16px 0}.org-name{display:none}}
+@media(max-width:560px){.dash-tiles{grid-template-columns:repeat(2,1fr)}}
+@media(prefers-reduced-motion:reduce){.app-nav{transition:none}}
+.flash{margin:14px 28px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:#8ff3e5;background:#75f0df14;border:1px solid #75f0df44;border-radius:10px;padding:8px 14px}.greeting{font-size:15px;font-weight:700;color:#e6f4ff;margin:0 0 14px}@media(max-width:900px){.flash{margin:12px 16px 0}}

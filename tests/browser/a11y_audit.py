@@ -38,8 +38,9 @@ with sync_playwright() as p:
     expect(pg.get_by_text("Verify your email address.", exact=True)).to_be_visible(timeout=10000); audit(pg, "verify-email banner")
     body = subprocess.run(["psql", DB, "-Atc", f"SELECT body_text FROM email_outbox WHERE to_address='{email}' ORDER BY created_at DESC LIMIT 1"], capture_output=True, text=True).stdout
     pg.goto(re.search(r"(http\S+verify_email=[A-Za-z0-9_-]+)", body).group(1), wait_until="networkidle")
-    expect(pg.get_by_text("ACCOUNT SECURITY")).to_be_visible(timeout=10000); pg.wait_for_timeout(1000)
-    audit(pg, "signed-in workspace (all panels)")
+    expect(pg.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible(timeout=10000); pg.wait_for_timeout(1000)
+    for sec in ["dashboard", "messaging", "inbox", "ussd", "payments", "voice", "contact-centre", "billing", "reseller", "settings"]:
+        pg.goto(f"{WEB}/#/{sec}"); pg.wait_for_timeout(1200); audit(pg, f"workspace: {sec}")
     pg.get_by_role("button", name="Sign out").click()
     pg.get_by_role("button", name="Forgot password?").click(); audit(pg, "forgot password")
     # Keyboard-only sign-in: Tab to each field, type, submit with Enter, no mouse.

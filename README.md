@@ -1,10 +1,12 @@
-# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v17
+# Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v18
 
-Version 1.6.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
+Version 1.7.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
 
 > **Status: M11 remains OPEN – NOT APPROVED FOR PRODUCTION.** Candidate v13 is the first build that was actually installed, compiled, migrated, tested, built and backup/restore-drilled against a real PostgreSQL 16 database. That run found and fixed 13 defects. See `V13_VERIFICATION_REPORT.md` for exact evidence and the gates that remain open.
 >
-> **v17** adds the **Messaging Studio**: contact groups and CSV import, templates with merge fields and a segment counter, scheduled and repeating campaigns, birthday SMS, one-click unsubscribe links, campaign reports with CSV export, and a developer API with keys and OTP. 89/89 API tests, 30/30 studio browser checks. See `V17_MESSAGING_FEATURES_REPORT.md`.
+> **v18** turns the portal into a real application after sign-in (side menu, dashboard, one screen per area), fixes preview sign-up (no email service connected), and adds **two-way SMS** (keywords, STOP/START, inbox), a **USSD app builder** with phone simulator, and **payment collection** (invoices with instalments, payment links, QR codes, public pay page, SMS receipts) in test mode. See `V18_WORKSPACE_TWO_WAY_USSD_PAYMENTS_REPORT.md`.
+>
+> **v17** added the **Messaging Studio**: contact groups and CSV import, templates with merge fields and a segment counter, scheduled and repeating campaigns, birthday SMS, one-click unsubscribe links, campaign reports with CSV export, and a developer API with keys and OTP. 89/89 API tests, 30/30 studio browser checks. See `V17_MESSAGING_FEATURES_REPORT.md`.
 >
 > **v16** added in-platform monitoring (`/metrics`, JSON logs, alert rules, runbook) and the **compliance register** for the Platform Owner (NCA, DPC, carrier and payment approvals, tracked with evidence; nothing can be marked approved without it). Fonts are now served by the platform itself. 75/75 tests. See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 >

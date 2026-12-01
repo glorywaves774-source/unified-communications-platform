@@ -51,8 +51,10 @@ with sync_playwright() as p:
     expect(page.get_by_text("Email address verified. Thank you.", exact=True)).to_be_visible(timeout=10000)
     check("verification link verifies the account", True)
     check("token stripped from URL after use", "verify_email" not in page.url)
+    expect(page.get_by_role("heading", name="Dashboard", exact=True)).to_be_visible(timeout=10000)
+    check("workspace unlocks after verification", page.get_by_role("navigation").get_by_role("link", name="Wallet & billing").count() == 1)
+    page.get_by_role("navigation").get_by_role("link", name="Settings & security").click()
     expect(page.get_by_text("ACCOUNT SECURITY")).to_be_visible(timeout=10000)
-    check("workspace unlocks after verification", page.get_by_text("SHARED WALLET & BILLING").count() == 1)
 
     # 3. Turn on two-step sign-in
     sec = page.locator(".security-panel")
@@ -92,6 +94,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Lost your phone? Use a recovery code").click()
     page.get_by_label("Recovery code").fill(codes[0]); page.get_by_role("button", name="Verify and sign in").click()
     expect(page.get_by_text("Welcome, Ama Mensah", exact=True)).to_be_visible(timeout=10000); check("recovery code signs in", True)
+    page.get_by_role("navigation").get_by_role("link", name="Settings & security").click()
     expect(page.get_by_text("9 recovery codes left")).to_be_visible(timeout=10000); check("used recovery code is consumed", True)
 
     # 6. Forgot password -> reset link -> MFA still required

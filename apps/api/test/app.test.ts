@@ -21,7 +21,23 @@ describe('foundation API', () => {
     expect(response.status).toBe(200);
     expect(response.body.channels).toContain('sms');
     expect(response.body.productionEnabled).toBe(false);
-    expect(response.body.version).toBe('1.6.0');
+    expect(response.body.version).toBe('1.7.0');
+  });
+  it('tells the portal whether email confirmation is required and whether email is connected', async () => {
+    const saved = process.env.REQUIRE_EMAIL_VERIFICATION;
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'false';
+    let r = await request(app).get('/api/v1/auth/config');
+    expect(r.status).toBe(200); expect(r.body).toMatchObject({ emailVerificationRequired: false, emailConnected: false });
+    process.env.REQUIRE_EMAIL_VERIFICATION = 'true';
+    r = await request(app).get('/api/v1/auth/config');
+    expect(r.body.emailVerificationRequired).toBe(true);
+    if (saved === undefined) delete process.env.REQUIRE_EMAIL_VERIFICATION; else process.env.REQUIRE_EMAIL_VERIFICATION = saved;
+  });
+  it('refuses provider webhooks until a shared secret is configured', async () => {
+    const saved = process.env.PROVIDER_WEBHOOK_SECRET; delete process.env.PROVIDER_WEBHOOK_SECRET;
+    const r = await request(app).post('/api/v1/webhooks/ussd/mock').send({ sessionId: 'abcd1234', msisdn: '0244123456', serviceCode: '*713#' });
+    expect(r.status).toBe(503); expect(r.body.error).toBe('webhook_not_configured');
+    if (saved !== undefined) process.env.PROVIDER_WEBHOOK_SECRET = saved;
   });
   it('validates registration input before database access', async () => {
     const csrf = await request(app).get('/api/v1/auth/csrf');

@@ -28,12 +28,15 @@ The whole sequence was tested locally against a database configured like Render'
 | `WEB_DIST_DIR` | `apps/web/dist` |
 | `CORS_ORIGINS`, `APP_BASE_URL` | `https://<service>.onrender.com` |
 | `COOKIE_SECURE` / `COOKIE_SAME_SITE` / `TRUST_PROXY` | `true` / `lax` / `true` |
-| `EMAIL_TRANSPORT` / `EMAIL_OUTBOX_LOG` | `outbox` / `true`: no real email. Verification and reset links appear in the service **Logs** |
+| `EMAIL_TRANSPORT` / `EMAIL_OUTBOX_LOG` | `outbox` / `true`: no real email. Reset links appear in the service **Logs** |
+| `REQUIRE_EMAIL_VERIFICATION` | `false` on the preview only, so new accounts open straight away (a banner says so). Set to `true` once a real email service is connected; production refuses `false` |
+| `PROVIDER_WEBHOOK_SECRET` | Generated. Give it to SMS/USSD/payment providers; they send it as `X-Webhook-Secret` |
+| `COLLECTIONS_PROVIDER` | `mock`: payment collection in test mode, no money moves |
 
 ## Limits of the free preview
 - The service sleeps after about 15 minutes without traffic. The first visit after that takes up to a minute.
 - The free database expires after 30 days.
-- Email links are only visible in Render's logs until a real email provider is configured.
+- Email confirmation is off on the preview because no email service is connected; password-reset links are only visible in Render's logs until one is.
 - The backup drill is not run here. `BYPASSRLS` needs a superuser, which Render's free database does not provide.
 
 ## Shared-server mode (current preview setup, v16)

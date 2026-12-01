@@ -46,7 +46,13 @@ services:
         value: outbox
       - key: EMAIL_OUTBOX_LOG
         value: "true"
+      # Preview only: no email service is connected yet, so confirmation emails cannot arrive.
+      # Set back to "true" (and configure EMAIL_TRANSPORT=smtp) before any real use.
       - key: REQUIRE_EMAIL_VERIFICATION
-        value: "true"
+        value: "false"
+      - key: PROVIDER_WEBHOOK_SECRET
+        generateValue: true
+      - key: COLLECTIONS_PROVIDER
+        value: mock
       - key: LOG_REQUESTS
         value: "true"

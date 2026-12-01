@@ -8,7 +8,7 @@ export async function resetIpRateLimits(): Promise<void> {
   if (!process.env.DATABASE_URL) return;
   const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
   try {
-    await pool.query(`DELETE FROM rate_limit_buckets WHERE bucket_key LIKE ANY (ARRAY['mfa-verify-ip:%','pw-forgot-ip:%','pw-reset:%','email-verify:%','api:%'])`);
+    await pool.query(`DELETE FROM rate_limit_buckets WHERE bucket_key LIKE ANY (ARRAY['mfa-verify-ip:%','pw-forgot-ip:%','pw-reset:%','email-verify:%','api:%','pay-ip:%','pay-phone:%','unsubscribe:%'])`);
   } finally { await pool.end(); }
 }
 

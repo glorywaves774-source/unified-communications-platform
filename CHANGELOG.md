@@ -158,3 +158,12 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Migration `018_messaging_features.sql` with RLS on all new tables; C1–C6 pass.
 - 89 API tests, 30 browser checks for the studio, 0 axe violations. See `V17_MESSAGING_FEATURES_REPORT.md`.
 
+## M11 Candidate v18 — Workspace app, two-way SMS, USSD, payments (v1.7.0)
+- Signed-in users now land in an application (side menu, dashboard, one screen per area) instead of the marketing page.
+- Preview sign-up fixed: `/api/v1/auth/config` + `REQUIRE_EMAIL_VERIFICATION=false` on the preview only (refused in production), with a preview banner.
+- Two-way SMS: short codes/numbers, keywords (auto-reply, join group, inbox), automatic STOP/START, inbox with replies, simulator.
+- Programmable USSD: visual screen builder, validation, phone simulator, publish/pause, payment screens.
+- Payment collection: invoices with instalments, payment links, QR codes, public pay page, SMS receipts, insights (test mode until a licensed partner is connected).
+- Provider webhooks require `PROVIDER_WEBHOOK_SECRET`. Migration 019 with RLS; new compliance item BOG-PAYMENT-COLLECTION.
+- 107 API tests; browser suites 35 + 30 + 18 + 11 + 9; 0 axe violations. See `V18_WORKSPACE_TWO_WAY_USSD_PAYMENTS_REPORT.md`.
+
