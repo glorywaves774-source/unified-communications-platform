@@ -18,6 +18,8 @@ email = f"a11y-{secrets.token_hex(3)}@example.test"; pw = "a11y-test-password-42
 report = {}
 
 def audit(page, name):
+    # Judge the settled page: wait for entrance animations (not the endless ambient ones) to finish.
+    page.evaluate("() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))")
     page.add_script_tag(path=AXE)
     res = page.evaluate("async (tags) => await axe.run(document, {runOnly:{type:'tag', values: tags}})", TAGS)
     v = [{"id": x["id"], "impact": x["impact"], "help": x["help"], "nodes": len(x["nodes"]),

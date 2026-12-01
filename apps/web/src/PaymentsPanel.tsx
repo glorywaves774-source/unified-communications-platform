@@ -115,13 +115,13 @@ export function PayPage({ code }: { code: string }) {
       setRef(d.reference); setMsg(d.message); setState('waiting');
     } catch (e) { setMsg(err(e, 'Payment could not start.')); } finally { setBusy(false); }
   }
-  return <main className="shell unsubscribe"><section className="auth-card glass pay-card" aria-live="polite">
+  return <main className="shell unsubscribe"><section className="auth-card glass pay-card tilt" data-tilt="3" aria-live="polite">
     {error ? <><h1>Payment page not found</h1><p>{error}</p></> : !info ? <p>Loading…</p> : <>
       <div className="eyebrow">{info.organisation}</div>
       <h1>{info.title}</h1>{info.description && <p>{info.description}</p>}
       {info.kind === 'invoice' && <p className="pay-amounts">Total {ghs(info.amount)} · Paid {ghs(info.amountPaid)} · <b>Due {ghs(info.amountDue)}</b></p>}
       {info.testMode && <p className="studio-warning">Test mode — no real money will move.</p>}
-      {state === 'successful' ? <><h2>Payment received ✓</h2><p>Thank you. A receipt has been sent by SMS. Reference {ref}.</p></>
+      {state === 'successful' ? <><h2 className="pop-in">Payment received <span className="tick" aria-hidden="true">✓</span></h2><p>Thank you. A receipt has been sent by SMS. Reference {ref}.</p></>
         : state === 'failed' ? <><h2>Payment not completed</h2><p>The payment was declined or timed out.</p><button className="auth-button primary" onClick={() => { setState('form'); setMsg(''); }}>Try again</button></>
           : state === 'waiting' ? <><h2>Check your phone</h2><p>{msg}</p><p className="auth-hint">This page updates automatically.</p></>
             : !info.payable ? <p>{info.status === 'paid' ? 'This invoice has been paid in full. Thank you.' : 'This payment page is closed.'}</p>

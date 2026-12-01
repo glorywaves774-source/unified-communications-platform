@@ -27,6 +27,8 @@ def call(method, path, key, body=None):
         with urllib.request.urlopen(req) as r: return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
 def axe(page, label):
+    # Judge the settled page: wait for entrance animations (not the endless ambient ones) to finish.
+    page.evaluate("() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))")
     page.add_script_tag(path=AXE)
     v = page.evaluate("async () => (await axe.run(document.querySelector('#studio'), {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x => x.id + ' x' + x.nodes.length + ' ' + x.nodes.map(n => n.target.join(' ') + ' ' + (n.any[0]?.message||'')).join(' | '))")
     if v: print(f"axe violations ({label}):", v)

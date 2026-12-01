@@ -61,3 +61,15 @@ All of these require the `X-Webhook-Secret` header (`PROVIDER_WEBHOOK_SECRET`).
 - **Fixed during this work:**
   - The renewal job did not apply the database security context to the pool it was given.
   - Checkboxes outside the SMS studio rendered as large boxes. They are now styled across the whole workspace, which also fixes Payments and Two-way SMS.
+
+## 7. Update v19.1 (1.8.1): look, motion and spatial UI
+- **Palette:**
+  - ice white `#F2F8F9` for backgrounds;
+  - deep teal `#0B4F5C` for text, buttons, menu and links;
+  - soft peach `#F7C4A5` for heading highlights, the active menu marker, the user badge and notices.
+  - Body text is `#0F2E34` and secondary text `#4F6970`, with every screen contrast-checked.
+- **Motion:** the home page builds in, the orbit turns, nodes float, and sections glide in on scroll. Inside the app, screens slide in, tiles cascade, charts grow, and confirmations pop.
+- **Spatial UI:** frosted glass in layers with depth shadows. Cards tilt towards the mouse (not on touch screens), the orbit moves with parallax, and the side menu and top bar float above the page.
+- **Accessibility:** with the device's "reduce motion" setting on, nothing moves and every section is visible at once (tested). A 10px sideways scroll on phones was fixed.
+- **Verification:** all browser suites pass (workspace 38/38 now includes the motion on/off checks). The accessibility scan shows 0 violations across 16 views after entrance animations settle.
+

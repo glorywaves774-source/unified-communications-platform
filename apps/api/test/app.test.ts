@@ -21,7 +21,7 @@ describe('foundation API', () => {
     expect(response.status).toBe(200);
     expect(response.body.channels).toContain('sms');
     expect(response.body.productionEnabled).toBe(false);
-    expect(response.body.version).toBe('1.8.0');
+    expect(response.body.version).toBe('1.8.1');
   });
   it('tells the portal whether email confirmation is required and whether email is connected', async () => {
     const saved = process.env.REQUIRE_EMAIL_VERIFICATION;

@@ -308,8 +308,22 @@ function AuthPanel({auth,setAuth,setMemberships,memberships,config}:{auth:AuthSt
   else if(view==='reset') card=<form onSubmit={submitReset}><div className="eyebrow">CHOOSE A NEW PASSWORD</div><label htmlFor="reset-password">New password</label><input id="reset-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><label htmlFor="reset-confirm">Confirm new password</label><input id="reset-confirm" type="password" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy||!resetToken}>Set new password</button><p className="auth-hint">All signed-in devices will be signed out.</p>{status}</form>;
   else card=<>{tabs}<form onSubmit={submit}>{view==='register'&&<><label htmlFor="auth-full-name">Full name</label><input id="auth-full-name" value={fullName} onChange={e=>setFullName(e.target.value)} autoComplete="name" required minLength={2}/><label htmlFor="auth-organisation">Organisation name</label><input id="auth-organisation" value={organisationName} onChange={e=>setOrganisationName(e.target.value)} required minLength={2}/></>}<label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required/><label htmlFor="auth-password">Password</label><input id="auth-password" type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={view==='login'?'current-password':'new-password'} minLength={12} maxLength={128} required/><button className="auth-button primary" disabled={busy}>{busy?'Please wait…':view==='login'?'Sign in securely':'Create organisation account'}</button>{view==='login'&&<button type="button" className="link-button" onClick={()=>go('forgot')}>Forgot password?</button>}{status}</form><p className="auth-hint">Passwords require 12 to 128 characters.{config.emailVerificationRequired?' New accounts verify their email address before using the workspace.':''}</p></>;
   return <>
-    <section id="account" className="auth-section"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
+    <section id="account" className="auth-section reveal"><div className="auth-intro"><div className="eyebrow">SECURE CUSTOMER ACCESS</div><h2>One identity.<br/><em>Every organisation.</em></h2><p>Register your organisation or sign in to manage your Unified Communications workspace.</p></div><div className="auth-card glass">{card}</div></section>
   </>;
+}
+
+/** Sections glide in as they scroll into view. Without JavaScript, or with "reduce motion", everything is simply shown. */
+function useReveal(active:boolean){
+  useEffect(()=>{
+    if(!active) return;
+    const reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const els=Array.from(document.querySelectorAll<HTMLElement>('.reveal'));
+    if(reduce||!('IntersectionObserver' in window)){els.forEach(e=>e.classList.add('in'));return;}
+    document.documentElement.classList.add('js-motion');
+    const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+    els.forEach(e=>io.observe(e));
+    return ()=>io.disconnect();
+  },[active]);
 }
 
 function App() {
@@ -328,6 +342,7 @@ function App() {
   }, []);
   async function logout(){try{await apiFetch('/api/v1/auth/logout',{method:'POST'})}catch{} resetCsrf(); setAuth(null); setMemberships([]); window.history.replaceState(null,'',window.location.pathname); }
   const ready=Boolean(auth&&(auth.user.emailVerified||!config.emailVerificationRequired)&&auth.activeOrganisationId);
+  useReveal(checked&&!ready);
   if(!checked) return <main className="shell app-loading" aria-busy="true"><p>Loading…</p></main>;
   if(ready&&auth) return <Workspace auth={auth} setAuth={setAuth} memberships={memberships} config={config} onLogout={logout}/>;
   return <main className="shell">
@@ -344,19 +359,19 @@ function App() {
         <div className="hero-actions"><a className="button primary" href="#account">Sign in or create account <ArrowUpRight size={17}/></a><a className="button secondary" href="#platform">Explore platform</a></div>
         <div className="hero-foot"><span><ShieldCheck size={15}/> Security-led foundation</span><span><Activity size={15}/> Modular architecture</span></div>
       </div>
-      <div className="orbital">
+      <div className="orbital" aria-hidden="true">
         <div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Zap size={38}/><b>UCP</b><small>ONE PLATFORM</small></div>
         <div className="node node-sms"><MessageSquareText/><span>SMS</span></div><div className="node node-voice"><AudioLines/><span>VOICE</span></div><div className="node node-api"><Code2/><span>API</span></div><div className="node node-wallet"><Wallet/><span>WALLET</span></div>
       </div>
     </section>
-    <section className="metrics">
+    <section className="metrics reveal">
       <div><strong>01</strong><span>Shared customer identity</span></div><div><strong>01</strong><span>Unified billing foundation</span></div><div><strong>04</strong><span>Core service domains</span></div><div><strong>GH</strong><span>Initial market focus</span></div>
     </section>
     <section id="platform" className="section">
-      <div className="section-heading"><div><div className="eyebrow">THE PLATFORM</div><h2>Communications, <em>connected.</em></h2></div><p>Independent service modules share one customer experience, API ecosystem and billing foundation.</p></div>
-      <div className="service-grid">{services.map(({icon: Icon,title,detail,status}) => <article className="service glass" key={title}><div className="service-icon"><Icon size={22}/></div><div className="service-status">{status}</div><h3>{title}</h3><p>{detail}</p><span className="service-link">In development <ArrowUpRight size={14}/></span></article>)}</div>
+      <div className="section-heading reveal"><div><div className="eyebrow">THE PLATFORM</div><h2>Communications, <em>connected.</em></h2></div><p>Independent service modules share one customer experience, API ecosystem and billing foundation.</p></div>
+      <div className="service-grid">{services.map(({icon: Icon,title,detail,status},i) => <article className="service glass reveal tilt" style={{"--i":i} as any} key={title}><div className="service-icon"><Icon size={22}/></div><div className="service-status">{status}</div><h3>{title}</h3><p>{detail}</p><span className="service-link">In development <ArrowUpRight size={14}/></span></article>)}</div>
     </section>
-    <section id="architecture" className="architecture glass">
+    <section id="architecture" className="architecture glass reveal">
       <div><div className="eyebrow">SHARED PLATFORM SERVICES</div><h2>One core.<br/><em>Many channels.</em></h2><p>Identity, tenant boundaries, wallet, billing, API gateway, audit and analytics are designed as shared platform capabilities.</p></div>
       <div className="stack">
         <div className="stack-row channels"><span>SMS</span><span>VOICE</span><span>IVR</span><span>CONTACT CENTRE</span><span>OMNICHANNEL</span></div>
@@ -365,12 +380,12 @@ function App() {
         <div className="stack-arrow">↓</div><div className="stack-row infra">POSTGRESQL <b>·</b> REDIS <b>·</b> PROVIDER ADAPTERS</div>
       </div>
     </section>
-    <section id="status" className="status-panel">
-      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.8.0: virtual numbers with call forwarding and opening hours, plus two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
+    <section id="status" className="status-panel reveal">
+      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.8.1: a new look (ice white, deep teal, soft peach) with motion and depth; virtual numbers with call forwarding and opening hours, plus two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
     <AuthPanel auth={auth} setAuth={setAuth} memberships={memberships} setMemberships={setMemberships} config={config}/>
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.0</span></footer>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.1</span></footer>
   </main>;
 }
 export default App;

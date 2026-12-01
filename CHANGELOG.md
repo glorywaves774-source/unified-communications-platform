@@ -174,3 +174,10 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Migration 020 (RLS), compliance item NCA-NUMBER-ASSIGNMENT; preview TEST numbers via PREVIEW_TEST_NUMBERS.
 - 117 API tests; numbers browser suite 15/15; 0 axe violations. See `V19_VIRTUAL_NUMBERS_REPORT.md`.
 
+## M11 Candidate v19.1 — New look, motion and spatial UI (v1.8.1)
+- Colour palette changed to ice white (backgrounds), deep teal (text, buttons, navigation) and soft peach (highlights, active states, notices); light theme throughout, contrast-checked.
+- Motion: hero entrance, turning orbit, floating nodes, scroll-reveal sections, sliding screen changes, cascading dashboard tiles, animated charts, button feedback, payment success tick.
+- Spatial UI: layered frosted-glass panels with depth shadows, cards that tilt towards the pointer, parallax orbit, floating side menu and top bar, drifting ambient light.
+- Respects "reduce motion" (WCAG 2.3.3): all movement off, all content shown. Fixed 10px sideways scroll on phones.
+- Browser tests wait for entrance animations before contrast checks and verify motion on/off. All suites pass, 0 axe violations.
+

@@ -62,6 +62,7 @@ with sync_playwright() as p:
     expect(item.get_by_text("Approved", exact=True)).to_be_visible(timeout=10000); check("requirement approved once evidence exists", True)
     panel.get_by_text("History").click(); check("history shows audited changes", panel.get_by_text("requirement updated").count() >= 1)
     panel.screenshot(path=os.path.join(os.path.dirname(__file__), "screenshots", "compliance-register.png"))
+    pg.evaluate("() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))")
     pg.add_script_tag(path=AXE)
     v = pg.evaluate("async () => (await axe.run(document.querySelector('.compliance-panel'), {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x => x.id + ' x' + x.nodes.length)")
     print("axe violations in compliance panel:", v); check("compliance panel has 0 axe WCAG A/AA violations", len(v) == 0)

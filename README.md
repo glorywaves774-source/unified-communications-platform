@@ -1,8 +1,10 @@
 # Unified Communications Platform, Stage 12 (M11 Security & Performance), Candidate v19
 
-Version 1.8.0. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
+Version 1.8.1. This release continues the supplied M1 Foundation and every later milestone. It retains the React/Vite portal, Express/TypeScript API, PostgreSQL and Redis Compose services.
 
 > **Status: M11 remains OPEN – NOT APPROVED FOR PRODUCTION.** Candidate v13 is the first build that was actually installed, compiled, migrated, tested, built and backup/restore-drilled against a real PostgreSQL 16 database. That run found and fixed 13 defects. See `V13_VERIFICATION_REPORT.md` for exact evidence and the gates that remain open.
+>
+> **v19.1** gives the platform a new look (ice white, deep teal, soft peach) with motion and depth (spatial UI), and switches movement off for people who prefer reduced motion.
 >
 > **v19** adds **virtual numbers**: customers rent landline/toll-free numbers, set opening hours and call handling (ring a phone, IVR, queue, voicemail), test calls and receive texts; the Platform Owner manages the number pool. See `V19_VIRTUAL_NUMBERS_REPORT.md`.
 >

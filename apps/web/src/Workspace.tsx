@@ -72,7 +72,7 @@ export function Workspace({ auth, setAuth, memberships, config, onLogout }: { au
       </header>
       {!config.emailConnected && <div className="preview-banner" role="note"><strong>Preview mode.</strong> Email isn't connected yet{config.emailVerificationRequired ? '' : ', so email confirmation and password-reset emails are switched off'}. SMS, USSD and payments use test providers: nothing reaches real phones or wallets.</div>}
       {flash && <div className="flash" role="status"><span>{flash}</span><button type="button" className="link-button" onClick={() => setFlashMsg('')}>Dismiss</button></div>}
-      <main id="main" className="app-content" tabIndex={-1}>{body}</main>
+      <main id="main" className="app-content" tabIndex={-1}><div key={sec.id} className="page-enter">{body}</div></main>
     </div>
   </div>;
 }
@@ -104,15 +104,15 @@ function Dashboard({ auth }: { auth: AuthState }) {
   ];
   return <>
     <p className="greeting">Welcome, {auth.user.fullName}</p>
-    <div className="dash-tiles">{tiles.map(([k, v, href]) => <a key={k} className="dash-tile glass" href={href}><span>{k}</span><strong>{v}</strong></a>)}</div>
+    <div className="dash-tiles">{tiles.map(([k, v, href], i) => <a key={k} className="dash-tile glass tilt" data-tilt="8" style={{ '--i': i } as any} href={href}><span>{k}</span><strong>{v}</strong></a>)}</div>
     <div className="dash-grid">
-      <section className="glass dash-card" aria-labelledby="getting-started"><div className="eyebrow">GETTING STARTED</div><h2 id="getting-started">{steps.filter(s => s.done).length} of {steps.length} done</h2>
+      <section className="glass dash-card tilt" data-tilt="3" aria-labelledby="getting-started"><div className="eyebrow">GETTING STARTED</div><h2 id="getting-started">{steps.filter(s => s.done).length} of {steps.length} done</h2>
         <ol className="checklist">{steps.map(s => <li key={s.label}>{s.done ? <CheckCircle2 size={16} className="ok" aria-label="Done" /> : <Circle size={16} aria-label="Not done" />}<a href={s.href}>{s.label}</a></li>)}</ol></section>
-      <section className="glass dash-card" aria-labelledby="recent-campaigns"><div className="eyebrow">RECENT CAMPAIGNS</div><h2 id="recent-campaigns" className="sr-only">Recent campaigns</h2>
+      <section className="glass dash-card tilt" data-tilt="3" aria-labelledby="recent-campaigns"><div className="eyebrow">RECENT CAMPAIGNS</div><h2 id="recent-campaigns" className="sr-only">Recent campaigns</h2>
         {d.cmp?.campaigns?.length ? d.cmp.campaigns.slice(0, 5).map((c: any) => <div className="payment-row" key={c.id}><MessageSquareText size={15} /><span><b>{c.name}</b><small>{c.message_count} messages · {c.delivered_count} delivered</small></span><strong>{c.status}</strong></div>) : <p className="empty-copy">No campaigns yet. <a href="#/messaging">Create one</a>.</p>}</section>
-      <section className="glass dash-card" aria-labelledby="recent-texts"><div className="eyebrow">LATEST TEXTS IN</div><h2 id="recent-texts" className="sr-only">Latest texts</h2>
+      <section className="glass dash-card tilt" data-tilt="3" aria-labelledby="recent-texts"><div className="eyebrow">LATEST TEXTS IN</div><h2 id="recent-texts" className="sr-only">Latest texts</h2>
         {d.inb?.messages?.length ? d.inb.messages.slice(0, 5).map((m: any) => <div className="payment-row" key={m.id}><Inbox size={15} /><span><b>{m.full_name || m.from_number}</b><small>“{m.body.slice(0, 60)}”</small></span><strong>{new Date(m.received_at).toLocaleDateString()}</strong></div>) : <p className="empty-copy">No texts yet. <a href="#/inbox">Set up a keyword</a>.</p>}</section>
-      <section className="glass dash-card" aria-labelledby="dev-api"><div className="eyebrow">DEVELOPERS</div><h2 id="dev-api"><Code2 size={16} /> API & OTP</h2><p className="empty-copy">Create API keys and copy code samples under <a href="#/messaging">Bulk SMS → Developer API</a>.</p></section>
+      <section className="glass dash-card tilt" data-tilt="3" aria-labelledby="dev-api"><div className="eyebrow">DEVELOPERS</div><h2 id="dev-api"><Code2 size={16} /> API & OTP</h2><p className="empty-copy">Create API keys and copy code samples under <a href="#/messaging">Bulk SMS → Developer API</a>.</p></section>
     </div>
   </>;
 }

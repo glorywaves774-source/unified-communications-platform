@@ -18,6 +18,8 @@ pretty = lambda d: f"{d[:3]} {d[3:6]} {d[6:]}"
 results = []
 def check(name, ok): results.append((name, bool(ok))); print(("PASS " if ok else "FAIL ") + name, flush=True)
 def axe(page, label):
+    # Judge the settled page: wait for entrance animations (not the endless ambient ones) to finish.
+    page.evaluate("() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))")
     page.add_script_tag(path=AXE)
     v = page.evaluate("async () => (await axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x => x.id + ' x' + x.nodes.length + ' ' + x.nodes.slice(0,3).map(n => n.target.join(' ')).join(' | '))")
     if v: print(f"axe ({label}):", v)

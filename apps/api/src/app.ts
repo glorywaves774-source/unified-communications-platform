@@ -111,7 +111,7 @@ export function createApp(db:Pool=pool) {
     try { await db.query('SELECT 1'); databaseConnected=true; } catch {}
     res.status(databaseConnected?200:503).json({status:databaseConnected?'ready':'not_ready',databaseConnected,redisConfigured:Boolean(process.env.REDIS_URL)});
   }));
-  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.8.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
+  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.8.1',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
 
   // Shared login-attempt guard: key includes a one-way hash of IP + normalised email.
   const loginGuard=(req:Request,res:express.Response,next:express.NextFunction)=>{

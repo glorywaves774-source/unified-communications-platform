@@ -19,6 +19,8 @@ results = []
 def check(name, ok): results.append((name, bool(ok))); print(("PASS " if ok else "FAIL ") + name, flush=True)
 def psql(sql): return subprocess.run(["psql", DB, "-Atc", f"SELECT set_config('app.is_platform_owner','true',true); {sql}"], capture_output=True, text=True, check=True).stdout.strip()
 def axe(page, label):
+    # Judge the settled page: wait for entrance animations (not the endless ambient ones) to finish.
+    page.evaluate("() => Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => null)))")
     page.add_script_tag(path=AXE)
     v = page.evaluate("async () => (await axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x => x.id + ' x' + x.nodes.length + ' ' + x.nodes.slice(0,3).map(n => n.target.join(' ')).join(' | '))")
     if v: print(f"axe ({label}):", v)
@@ -143,6 +145,12 @@ with sync_playwright() as p:
     m.get_by_role("navigation").get_by_role("link", name="Payments", exact=True).click()
     expect(m.get_by_role("heading", name="Payments", exact=True)).to_be_visible(timeout=10000); check("mobile: menu button opens navigation", True)
     check("mobile: 0 axe violations", not axe(m, "mobile"))
+    # Motion: on by default, fully off for people who ask their device to reduce motion.
+    mv = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); mv.goto(WEB, wait_until="networkidle"); mv.wait_for_timeout(300)
+    check("home page animates (orbit, floating nodes, entrance)", mv.evaluate("document.getAnimations().length") >= 8)
+    rm = b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce").new_page(); rm.goto(WEB, wait_until="networkidle"); rm.wait_for_timeout(300)
+    check("reduce motion: nothing keeps moving", rm.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0)
+    check("reduce motion: every section is visible", rm.evaluate("[...document.querySelectorAll('.reveal')].every(e => getComputedStyle(e).opacity === '1')"))
     b.close()
 
 failed = [n for n, ok in results if not ok]

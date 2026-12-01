@@ -163,7 +163,7 @@ function UssdSimulator({ appId, code }: { appId: string; code: string }) {
   }
   const dial = () => { const sid = 'sim-' + crypto.randomUUID().slice(0, 12); setSession(sid); turn(sid, ''); };
   return <div className="payment-form"><div className="eyebrow">PHONE SIMULATOR</div>
-    <div className="phone-sim" aria-live="polite"><small>{code} · 024 412 3456 (MTN)</small><pre>{screen || 'Press Dial to start.'}</pre></div>
+    <div className="phone-sim" aria-live="polite"><small>{code} · 024 412 3456 (MTN)</small><pre key={screen} className="screen-in">{screen || 'Press Dial to start.'}</pre></div>
     {!ended && <form className="opt-row" onSubmit={(e: FormEvent) => { e.preventDefault(); turn(session, input); }}><input aria-label="Your reply" value={input} onChange={e => setInput(e.target.value)} autoFocus /><button className="auth-button primary" disabled={busy}>Send</button></form>}
     <button type="button" className="auth-button secondary" onClick={dial} disabled={busy}>{ended ? <><Play size={14} /> Dial {code}</> : <><RotateCcw size={14} /> Restart</>}</button>
   </div>;
