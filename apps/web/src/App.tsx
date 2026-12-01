@@ -374,10 +374,10 @@ function App() {
     <section id="architecture" className="architecture glass reveal">
       <div><div className="eyebrow">SHARED PLATFORM SERVICES</div><h2>One core.<br/><em>Many channels.</em></h2><p>Identity, tenant boundaries, wallet, billing, API gateway, audit and analytics are designed as shared platform capabilities.</p></div>
       <div className="stack">
-        <div className="stack-row channels"><span>SMS</span><span>VOICE</span><span>IVR</span><span>CONTACT CENTRE</span><span>OMNICHANNEL</span></div>
-        <div className="stack-arrow">↓</div><div className="stack-row gateway"><Blocks size={17}/> API GATEWAY & WORKFLOW ORCHESTRATION</div>
-        <div className="stack-arrow">↓</div><div className="stack-row shared"><span>IDENTITY & TENANTS</span><span>WALLET & BILLING</span><span>ANALYTICS & AUDIT</span></div>
-        <div className="stack-arrow">↓</div><div className="stack-row infra">POSTGRESQL <b>·</b> REDIS <b>·</b> PROVIDER ADAPTERS</div>
+        <div className="stack-row channels">{['SMS','VOICE','IVR','CONTACT CENTRE','OMNICHANNEL'].map((c,i)=><span key={c} style={{"--i":i} as any}>{c}</span>)}</div>
+        <div className="stack-arrow" aria-hidden="true"><i/></div><div className="stack-row gateway"><Blocks size={17}/> API GATEWAY & WORKFLOW ORCHESTRATION</div>
+        <div className="stack-arrow" aria-hidden="true"><i/></div><div className="stack-row shared">{['IDENTITY & TENANTS','WALLET & BILLING','ANALYTICS & AUDIT'].map((c,i)=><span key={c} style={{"--i":i} as any}>{c}</span>)}</div>
+        <div className="stack-arrow" aria-hidden="true"><i/></div><div className="stack-row infra">POSTGRESQL <b>·</b> REDIS <b>·</b> PROVIDER ADAPTERS</div>
       </div>
     </section>
     <section id="status" className="status-panel reveal">

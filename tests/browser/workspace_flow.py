@@ -148,6 +148,8 @@ with sync_playwright() as p:
     # Motion: on by default, fully off for people who ask their device to reduce motion.
     mv = b.new_context(viewport={"width": 1440, "height": 900}).new_page(); mv.goto(WEB, wait_until="networkidle"); mv.wait_for_timeout(300)
     check("home page animates (orbit, floating nodes, entrance)", mv.evaluate("document.getAnimations().length") >= 8)
+    mv.evaluate("document.querySelector('#architecture').scrollIntoView({block:'center'})"); mv.wait_for_timeout(1500)
+    check("platform services diagram animates (a request flows down the stack)", mv.evaluate("document.querySelector('#architecture').getAnimations({subtree:true}).filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations === Infinity).length") >= 8)
     rm = b.new_context(viewport={"width": 1440, "height": 900}, reduced_motion="reduce").new_page(); rm.goto(WEB, wait_until="networkidle"); rm.wait_for_timeout(300)
     check("reduce motion: nothing keeps moving", rm.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0)
     check("reduce motion: every section is visible", rm.evaluate("[...document.querySelectorAll('.reveal')].every(e => getComputedStyle(e).opacity === '1')"))

@@ -199,3 +199,8 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - The preview moves off Render's free tier: always-on web service (`0.5c-512mb`) and Textora's own PostgreSQL 16 database (`textora-db`, `0.1c-256mb`, 1 GB, internal access only). Removes the 26 December 2026 expiry and the sleep after 15 minutes idle that paused scheduled work.
 - New one-time data copy at start-up (`apps/api/src/copy-database.ts`): copies only into an empty database, read-only snapshot of the source, one target transaction, schema check, foreign keys re-validated, row counts compared per table. Rehearsed locally on a Render-like server (12,474 rows, 83 tables); evidence in `tests/v19-evidence/hosting-move/`.
 
+## M11 Candidate v19.6 — Platform services diagram in motion (v1.8.3)
+- The "One core. Many channels." diagram was static apart from its fade-in. It now builds row by row as it scrolls into view, then loops a 3.6-second "request": a channel lights up, a peach dot runs to the API gateway (which glows), on to a shared service (which lights up), and down to the infrastructure row. Each cycle a different channel and shared service take a turn.
+- The text arrows are now drawn connectors (hidden from screen readers); the five channels sit in one row (OMNICHANNEL no longer wraps alone; full width on phones).
+- Off for "reduce motion". Checked: axe 0 violations across 16 views; workspace browser test 39/39 with a new check that the diagram animates. Preview: `tests/v19-evidence/screenshots/architecture-motion.gif`.
+

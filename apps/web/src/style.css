@@ -395,3 +395,50 @@ html,body{overflow-x:clip}
 @media(max-width:560px){.orbital .core{width:132px!important;height:132px!important}.orbital .core small{letter-spacing:.4px!important;font-size:9.5px!important}.orbital .core b{font-size:14px!important;letter-spacing:1.6px!important}}
 /* Hero square, tablet widths: keep the orbit the same width as on desktop so the tiles overhang the square edges. */
 @media(min-width:561px) and (max-width:900px){.orbital{width:min(440px,100%)!important;max-width:440px!important;margin-left:auto!important;margin-right:auto!important}}
+
+/* ===== Architecture section motion (v19.6) =====
+   One 3.6s cycle shows a request travelling down the stack: a channel lights up, a dot runs to the
+   gateway, the gateway glows, a dot runs to a shared service, it lights up, a dot runs to the
+   infrastructure row, which glows. Each cycle a different channel and shared service take a turn.
+   Everything here is switched off for "reduce motion". */
+@media(min-width:561px){.channels{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:560px){.channels span:last-child{grid-column:1/-1}}
+.channels span,.shared span{transition:transform .25s,border-color .25s}
+.channels span:hover,.shared span:hover{transform:translateY(-2px);outline:1px solid #0B5D6B;outline-offset:-1px}
+.stack-arrow{position:relative;height:26px;font-size:0;line-height:0;color:transparent}
+.stack-arrow::before{content:"";position:absolute;left:50%;top:0;bottom:5px;width:2px;translate:-50% 0;border-radius:2px;background:linear-gradient(#0B4F5C2E,#0B4F5C66)}
+.stack-arrow i{position:absolute;left:50%;bottom:0;translate:-50% 0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:6px solid #0B4F5C80}
+.stack-arrow::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#F7C4A5;box-shadow:0 0 0 3px #F7C4A555;opacity:0}
+.gateway{position:relative;overflow:hidden}
+.gateway::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 38%,#FFFFFF14 50%,transparent 62%);background-size:250% 100%;background-position:-160% 0}
+.gateway>*{position:relative}
+@media (prefers-reduced-motion: no-preference){
+  /* Build-in: rows arrive top to bottom, chips one by one */
+  .js-motion .architecture .stack>*{opacity:0;transform:translateY(10px);transition:opacity .55s cubic-bezier(.2,.7,.2,1),transform .55s cubic-bezier(.2,.7,.2,1)}
+  .js-motion .architecture .stack>:nth-child(1){transition-delay:.25s}.js-motion .architecture .stack>:nth-child(2){transition-delay:.38s}
+  .js-motion .architecture .stack>:nth-child(3){transition-delay:.5s}.js-motion .architecture .stack>:nth-child(4){transition-delay:.62s}
+  .js-motion .architecture .stack>:nth-child(5){transition-delay:.75s}.js-motion .architecture .stack>:nth-child(6){transition-delay:.88s}
+  .js-motion .architecture .stack>:nth-child(7){transition-delay:1s}
+  .js-motion .architecture.in .stack>*{opacity:1;transform:none}
+  .js-motion .architecture .channels span,.js-motion .architecture .shared span{opacity:0;transform:scale(.92);transition:opacity .45s,transform .45s cubic-bezier(.2,.7,.2,1),border-color .25s;transition-delay:calc(.35s + var(--i,0) * 80ms)}
+  .js-motion .architecture.in .channels span,.js-motion .architecture.in .shared span{opacity:1;transform:none}
+  .js-motion .architecture.in .channels span:hover,.js-motion .architecture.in .shared span:hover{transform:translateY(-2px);transition-delay:0s}
+  /* The loop starts once the section is on screen */
+  .architecture.in .channels span{animation:chipTurn5 18s ease-in-out infinite;animation-delay:calc(1.2s + var(--i,0) * 3.6s)}
+  .architecture.in .stack>.stack-arrow::after{animation:packet 3.6s linear infinite}
+  .architecture.in .stack>:nth-child(2)::after{animation-delay:1.2s}
+  .architecture.in .stack>:nth-child(4)::after{animation-delay:2.1s}
+  .architecture.in .stack>:nth-child(6)::after{animation-delay:3s}
+  .architecture.in .gateway{animation:gatewayGlow 3.6s ease-out 2.1s infinite}
+  .architecture.in .gateway::after{animation:gwShine 3.6s ease-in-out 2.1s infinite}
+  .architecture.in .shared span{animation:chipTurn3 10.8s ease-in-out infinite;animation-delay:calc(3s + var(--i,0) * 3.6s)}
+  .architecture.in .infra{animation:infraGlow 3.6s ease-out 3.9s infinite}
+  .architecture.in .infra b{animation:infraDot 3.6s ease-out 3.9s infinite}
+}
+@keyframes packet{0%{opacity:0;transform:translateY(0)}4%{opacity:1}21%{opacity:1}25%,100%{opacity:0;transform:translateY(24px)}}
+@keyframes chipTurn5{0%,6%,100%{background:#0B4F5C08;border-color:#C9DCDF;box-shadow:none}1.5%,4%{background:#FDEBDF;border-color:#F7C4A5;box-shadow:0 0 0 3px #F7C4A540}}
+@keyframes chipTurn3{0%,10%,100%{background:#0B4F5C08;border-color:#C9DCDF;box-shadow:none}2.5%,6.5%{background:#FDEBDF;border-color:#F7C4A5;box-shadow:0 0 0 3px #F7C4A540}}
+@keyframes gatewayGlow{0%,30%,100%{box-shadow:0 0 0 0 #F7C4A500}8%{box-shadow:0 0 0 4px #F7C4A580,0 10px 26px #0B4F5C38}}
+@keyframes infraGlow{0%,30%,100%{border-color:#0B4F5C26;background:#0B4F5C08}8%,18%{border-color:#F7C4A5;background:#FEF3EC}}
+@keyframes infraDot{0%,30%,100%{color:var(--cyan)}8%,18%{color:#9A4520}}
+@keyframes gwShine{0%{background-position:-160% 0}30%,100%{background-position:260% 0}}
