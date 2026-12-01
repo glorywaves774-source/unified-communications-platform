@@ -13,6 +13,7 @@ import { metricsMiddleware, metricsRoute } from './metrics.js';
 import { mountCompliance } from './compliance.js';
 import { mountMessaging } from './messaging-routes.js';
 import { mountEngagement } from './engagement-routes.js';
+import { mountNumbers } from './numbers-routes.js';
 import { normalisePhone } from './messaging.js';
 import { authMiddleware, createAccessToken, createRefreshToken, hashOpaque, hashPassword, refreshExpiry, verifyPassword, writeAudit, requirePermission } from './auth.js';
 
@@ -64,7 +65,7 @@ export function createApp(db:Pool=pool) {
     // API-key endpoints never use cookies, and the unsubscribe page uses a signed link token, so CSRF does not apply.
     if(req.path.startsWith('/dev/') || req.path==='/public/unsubscribe') return next();
     // Provider callbacks authenticate with PROVIDER_WEBHOOK_SECRET; public pay pages use no cookies.
-    if(/^\/webhooks\/(sms-inbound|ussd|payments)\//.test(req.path) || req.path.startsWith('/public/pay/')) return next();
+    if(/^\/webhooks\/(sms-inbound|ussd|payments|voice-inbound|voice-status)\//.test(req.path) || req.path.startsWith('/public/pay/')) return next();
     const origin=req.get('origin');
     if(origin&&!allowedOrigins.includes(origin)) return res.status(403).json({error:'csrf_origin_rejected',message:'Request origin is not allowed.'});
     const cookie=cookieValue(req,'ucp_csrf'); const header=req.get('x-csrf-token');
@@ -110,7 +111,7 @@ export function createApp(db:Pool=pool) {
     try { await db.query('SELECT 1'); databaseConnected=true; } catch {}
     res.status(databaseConnected?200:503).json({status:databaseConnected?'ready':'not_ready',databaseConnected,redisConfigured:Boolean(process.env.REDIS_URL)});
   }));
-  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.7.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
+  app.get('/api/v1',(_req,res)=>res.json({name:'Unified Communications Platform API',version:'1.8.0',channels:['sms','voice','whatsapp','email','webchat','contact-centre','omnichannel'],availability:'M11-security-performance-foundation',productionEnabled:false}));
 
   // Shared login-attempt guard: key includes a one-way hash of IP + normalised email.
   const loginGuard=(req:Request,res:express.Response,next:express.NextFunction)=>{
@@ -240,6 +241,7 @@ export function createApp(db:Pool=pool) {
   mountCompliance(app,db,authenticate,asyncRoute);
   mountMessaging(app,db,authenticate,asyncRoute);
   mountEngagement(app,db,authenticate,asyncRoute);
+  mountNumbers(app,db,authenticate,asyncRoute);
   app.post('/api/v1/auth/logout',authenticate,asyncRoute(async(req,res)=>{
     const client=await db.connect();
     try {

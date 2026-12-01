@@ -167,3 +167,10 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Provider webhooks require `PROVIDER_WEBHOOK_SECRET`. Migration 019 with RLS; new compliance item BOG-PAYMENT-COLLECTION.
 - 107 API tests; browser suites 35 + 30 + 18 + 11 + 9; 0 axe violations. See `V18_WORKSPACE_TWO_WAY_USSD_PAYMENTS_REPORT.md`.
 
+## M11 Candidate v19 — Virtual numbers (v1.8.0)
+- Customers: find and rent numbers (landline, toll-free, mobile range), opening hours, call handling (forward, IVR, queue, voicemail, announcement), test calls, call log, texts to the inbox, release with confirmation.
+- Platform Owner: number pool (bulk add with source and prices, rented/resting/retired), 30-day rest after release.
+- Monthly wallet renewals with suspension and release after 7 days; carrier webhooks for incoming calls and call status.
+- Migration 020 (RLS), compliance item NCA-NUMBER-ASSIGNMENT; preview TEST numbers via PREVIEW_TEST_NUMBERS.
+- 117 API tests; numbers browser suite 15/15; 0 axe violations. See `V19_VIRTUAL_NUMBERS_REPORT.md`.
+

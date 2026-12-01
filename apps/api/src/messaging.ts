@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { installTenantRlsContext, runWithTenantContext } from './tenant-context.js';
 import { appBaseUrl } from './email.js';
+import { runNumberRenewalsOnce } from './numbers.js';
 
 /* ------------------------------------------------------------------ *
  * Phone numbers                                                        *
@@ -226,8 +227,9 @@ export function startMessagingWorkers(db: Pool) {
     setInterval(safe('scheduler', () => runSchedulerOnce(db)), 30_000),
     setInterval(safe('dispatch', () => runDispatchOnce(db)), 10_000),
     setInterval(safe('birthdays', () => runBirthdaysOnce(db)), 5 * 60_000),
+    setInterval(safe('number-renewals', () => runNumberRenewalsOnce(db)), 60 * 60_000),
   ];
   for (const t of timers) t.unref();
-  console.log('[workers] messaging scheduler, dispatcher and birthday automation started');
+  console.log('[workers] messaging scheduler, dispatcher, birthday automation and number renewals started');
   return () => timers.forEach(clearInterval);
 }

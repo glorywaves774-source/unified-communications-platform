@@ -125,7 +125,7 @@ with sync_playwright() as p:
 
     # Dashboard reflects activity; settings; sign out and back in
     nav(pg, "Dashboard"); expect(pg.get_by_text("GHS 125.00")).to_be_visible(timeout=10000)
-    expect(pg.get_by_text(re.compile(r"[4-6] of 6 done"))).to_be_visible(timeout=10000); check("dashboard checklist progresses", True)
+    expect(pg.get_by_text(re.compile(r"[4-7] of 7 done"))).to_be_visible(timeout=10000); check("dashboard checklist progresses", True)
     pg.screenshot(path=os.path.join(SHOTS, "dashboard.png"))
     for label in ["Voice & IVR", "Contact centre", "Wallet & billing", "Reseller", "Settings & security"]:
         nav(pg, label); pg.wait_for_timeout(700)

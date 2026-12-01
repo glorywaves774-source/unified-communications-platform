@@ -32,6 +32,7 @@ The whole sequence was tested locally against a database configured like Render'
 | `REQUIRE_EMAIL_VERIFICATION` | `false` on the preview only, so new accounts open straight away (a banner says so). Set to `true` once a real email service is connected; production refuses `false` |
 | `PROVIDER_WEBHOOK_SECRET` | Generated. Give it to SMS/USSD/payment providers; they send it as `X-Webhook-Secret` |
 | `COLLECTIONS_PROVIDER` | `mock`: payment collection in test mode, no money moves |
+| `PREVIEW_TEST_NUMBERS` | `true`: eight free TEST numbers (030 000 0101… and 0800 000 101/102) appear under Virtual numbers → Get a number. They are not connected to any network |
 
 ## Limits of the free preview
 - The service sleeps after about 15 minutes without traffic. The first visit after that takes up to a minute.

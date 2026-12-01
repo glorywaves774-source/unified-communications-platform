@@ -54,5 +54,9 @@ services:
         generateValue: true
       - key: COLLECTIONS_PROVIDER
         value: mock
+      # Preview only: adds a few clearly labelled TEST numbers (free, never dialled) so the
+      # virtual-number screens can be tried. Refused when NODE_ENV=production.
+      - key: PREVIEW_TEST_NUMBERS
+        value: "true"
       - key: LOG_REQUESTS
         value: "true"

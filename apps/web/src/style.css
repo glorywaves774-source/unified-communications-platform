@@ -116,3 +116,10 @@ form.opt-row{grid-template-columns:1fr auto}
 @media(max-width:560px){.dash-tiles{grid-template-columns:repeat(2,1fr)}}
 @media(prefers-reduced-motion:reduce){.app-nav{transition:none}}
 .flash{margin:14px 28px 0;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:12px;color:#8ff3e5;background:#75f0df14;border:1px solid #75f0df44;border-radius:10px;padding:8px 14px}.greeting{font-size:15px;font-weight:700;color:#e6f4ff;margin:0 0 14px}@media(max-width:900px){.flash{margin:12px 16px 0}}
+.day-row{display:flex;flex-wrap:wrap;gap:4px 14px}.time-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.time-row input[type=time]{width:auto!important;margin:0!important}.time-row .auth-button{margin:0;width:auto}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:760px){.two-col{grid-template-columns:1fr}}
+/* Checkboxes and radios everywhere in the workspace (were only styled inside the studio) */
+label.check{display:flex!important;align-items:center;gap:8px;font:12px Manrope,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif!important;letter-spacing:0!important;color:#c7d8e8!important;margin-top:8px!important;text-transform:none}
+label.check input{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#63e6df;flex:none}
+label.check small{color:#9fb4c7;font-size:10px;margin-left:auto}
+label.check input[type=checkbox],label.check input[type=radio]{width:18px!important;height:18px!important}.day-row{gap:12px 18px!important}.time-row{gap:12px 16px!important}
+.day-row label.check input[type=checkbox]{width:24px!important;height:24px!important}

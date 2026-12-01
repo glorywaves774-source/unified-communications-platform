@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { BadgeCent, Building2, CheckCircle2, Circle, Code2, Headset, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Phone, PhoneCall, Settings, ShieldCheck, Wallet, X, Zap } from 'lucide-react';
+import { BadgeCent, Building2, Database, PhoneIncoming, CheckCircle2, Circle, Code2, Headset, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Phone, PhoneCall, Settings, ShieldCheck, Wallet, X, Zap } from 'lucide-react';
 import { apiFetch, clearFlash, peekFlash } from './api';
 import { CompliancePanel, ContactCentrePanel, IvrPanel, OmnichannelPanel, ResellerPanel, SecurityPanel, SmsPanel, VoiceBroadcastPanel, WalletPanel, type AuthState } from './App';
 import { MessagingStudio } from './MessagingStudio';
 import { TwoWayPanel, UssdPanel } from './EngagementPanels';
 import { PaymentsPanel } from './PaymentsPanel';
+import { NumberPoolPanel, NumbersPanel } from './NumbersPanel';
 
 export type AuthConfig = { emailVerificationRequired: boolean; emailConnected: boolean; environment: string };
 type Section = { id: string; label: string; icon: any; ownerOnly?: boolean; title: string; intro: string };
@@ -12,6 +13,7 @@ const SECTIONS: Section[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, title: 'Dashboard', intro: 'Your organisation at a glance.' },
   { id: 'messaging', label: 'Bulk SMS', icon: MessageSquareText, title: 'Bulk SMS', intro: 'Sender IDs, contacts, campaigns, templates, automations, reports and the developer API.' },
   { id: 'inbox', label: 'Inbox & keywords', icon: Inbox, title: 'Two-way SMS', intro: 'Short codes, keywords, automatic replies and your SMS inbox.' },
+  { id: 'numbers', label: 'Virtual numbers', icon: PhoneIncoming, title: 'Virtual numbers', intro: 'Business phone numbers: call forwarding, opening hours, voicemail and texts.' },
   { id: 'ussd', label: 'USSD apps', icon: Phone, title: 'USSD apps', intro: 'Build and test USSD menus.' },
   { id: 'payments', label: 'Payments', icon: BadgeCent, title: 'Payments', intro: 'Invoices, payment links, QR codes and mobile-money collections.' },
   { id: 'voice', label: 'Voice & IVR', icon: PhoneCall, title: 'Voice & IVR', intro: 'Voice broadcasts and call flows.' },
@@ -19,6 +21,7 @@ const SECTIONS: Section[] = [
   { id: 'billing', label: 'Wallet & billing', icon: Wallet, title: 'Wallet & billing', intro: 'Prepaid balance, funding and usage.' },
   { id: 'reseller', label: 'Reseller', icon: Building2, title: 'Reseller & white-label', intro: 'Serve your own customers under your brand.' },
   { id: 'settings', label: 'Settings & security', icon: Settings, title: 'Settings & security', intro: 'Your account, two-step sign-in and organisations.' },
+  { id: 'number-pool', label: 'Number pool', icon: Database, ownerOnly: true, title: 'Number pool', intro: 'The phone numbers the platform holds and rents to customers.' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, ownerOnly: true, title: 'Compliance register', intro: 'Licences and approvals needed before commercial launch.' },
 ];
 const current = () => { const id = window.location.hash.replace(/^#\/?/, ''); return SECTIONS.some(s => s.id === id) ? id : 'dashboard'; };
@@ -39,6 +42,8 @@ export function Workspace({ auth, setAuth, memberships, config, onLogout }: { au
     case 'messaging': body = <><SmsPanel auth={auth} /><MessagingStudio auth={auth} /></>; break;
     case 'inbox': body = <TwoWayPanel auth={auth} />; break;
     case 'ussd': body = <UssdPanel auth={auth} />; break;
+    case 'numbers': body = <NumbersPanel auth={auth} />; break;
+    case 'number-pool': body = <NumberPoolPanel />; break;
     case 'payments': body = <PaymentsPanel auth={auth} />; break;
     case 'voice': body = <><VoiceBroadcastPanel auth={auth} /><IvrPanel auth={auth} /></>; break;
     case 'contact-centre': body = <><ContactCentrePanel auth={auth} /><OmnichannelPanel auth={auth} /></>; break;
@@ -76,8 +81,8 @@ function Dashboard({ auth }: { auth: AuthState }) {
   const [d, setD] = useState<any>({});
   useEffect(() => {
     const s = (p: Promise<any>) => p.catch(() => null);
-    Promise.all(['/api/v1/billing/summary', '/api/v1/sms/sender-ids', '/api/v1/sms/contacts?limit=100', '/api/v1/sms/campaigns', '/api/v1/sms/inbox', '/api/v1/collect/insights', '/api/v1/ussd/apps', '/api/v1/sms/groups'].map(u => s(apiFetch(u))))
-      .then(([bill, snd, con, cmp, inb, pay, ussd, grp]) => setD({ bill, snd, con, cmp, inb, pay, ussd, grp }));
+    Promise.all(['/api/v1/billing/summary', '/api/v1/sms/sender-ids', '/api/v1/sms/contacts?limit=100', '/api/v1/sms/campaigns', '/api/v1/sms/inbox', '/api/v1/collect/insights', '/api/v1/ussd/apps', '/api/v1/sms/groups', '/api/v1/numbers'].map(u => s(apiFetch(u))))
+      .then(([bill, snd, con, cmp, inb, pay, ussd, grp, num]) => setD({ bill, snd, con, cmp, inb, pay, ussd, grp, num }));
   }, [auth.activeOrganisationId]);
   const approved = d.snd?.senderIds?.filter((x: any) => x.status === 'approved').length || 0;
   const steps = [
@@ -85,6 +90,7 @@ function Dashboard({ auth }: { auth: AuthState }) {
     { done: approved > 0, label: 'Get the sender ID approved', href: '#/messaging' },
     { done: (d.con?.contacts?.length || 0) > 0, label: 'Add or import contacts', href: '#/messaging' },
     { done: (d.cmp?.campaigns?.length || 0) > 0, label: 'Send your first campaign', href: '#/messaging' },
+    { done: (d.num?.numbers?.length || 0) > 0, label: 'Get a business phone number', href: '#/numbers' },
     { done: (d.ussd?.apps?.length || 0) > 0, label: 'Build a USSD menu', href: '#/ussd' },
     { done: (d.pay?.successfulPayments || 0) + (d.pay?.pendingPayments || 0) > 0, label: 'Create an invoice or payment link', href: '#/payments' },
   ];
@@ -94,7 +100,7 @@ function Dashboard({ auth }: { auth: AuthState }) {
     ['Campaigns', String(d.cmp?.campaigns?.length ?? '—'), '#/messaging'],
     ['Unread texts', String(d.inb?.unread ?? '—'), '#/inbox'],
     ['Collected', `GHS ${Number(d.pay?.collected || 0).toFixed(2)}`, '#/payments'],
-    ['USSD apps', String(d.ussd?.apps?.length ?? '—'), '#/ussd'],
+    ['Virtual numbers', String(d.num?.numbers?.length ?? '—'), '#/numbers'],
   ];
   return <>
     <p className="greeting">Welcome, {auth.user.fullName}</p>

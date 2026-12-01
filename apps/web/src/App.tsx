@@ -366,11 +366,11 @@ function App() {
       </div>
     </section>
     <section id="status" className="status-panel">
-      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.7.0: a full workspace after sign-in, two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
+      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.8.0: virtual numbers with call forwarding and opening hours, plus two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
     <AuthPanel auth={auth} setAuth={setAuth} memberships={memberships} setMemberships={setMemberships} config={config}/>
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.7.0</span></footer>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>UNIFIED<span className="brand-light">COMMS</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.0</span></footer>
   </main>;
 }
 export default App;

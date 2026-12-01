@@ -1,4 +1,4 @@
-# Testing guide (v18)
+# Testing guide (v19)
 
 All commands run from the repository root. They need PostgreSQL to be running (`docker compose up -d`) and `.env` to exist (`Copy-Item .env.example .env`).
 
@@ -27,6 +27,12 @@ All commands run from the repository root. They need PostgreSQL to be running (`
 | Database outage + concurrency tests | part of `npm test` |
 | Load test | `npm run build`, then start the API with `API_RATE_LIMIT_PER_MINUTE=1000000` (`npm run start --workspace @ucp/api`), then `node tests/load/run-load.mjs http://127.0.0.1:4100 15 50` |
 | Accessibility audit | `npm run dev`, then `python tests/browser/a11y_audit.py` |
+
+## v19 additions
+| What | How |
+|---|---|
+| Virtual-number API tests | part of `npm test` (`numbers.db.test.ts`, `numbers.test.ts`) |
+| Virtual-number browser test | preview mode with an owner email: `REQUIRE_EMAIL_VERIFICATION=false PLATFORM_OWNER_EMAIL=<new> API_RATE_LIMIT_PER_MINUTE=5000 npm run dev`, then `OWNER_EMAIL=<same> python tests/browser/numbers_flow.py` |
 
 ## v18 additions
 | What | How |
