@@ -16,6 +16,20 @@
 - **Alert rules:** `ops/monitoring/alert-rules.yml` holds 8 Prometheus rules covering availability, performance and security.
 - **Backup heartbeat:** set `BACKUP_HEARTBEAT_URL` and `scripts/backup-encrypted.sh` pings it **only after a successful backup**. Configure the monitoring service to alert when pings stop (for example, more than 26 hours apart for a daily backup).
 
+## Outside uptime check (v20, no extra account)
+`.github/workflows/uptime.yml` runs on GitHub every 15 minutes (GitHub may start it a few minutes late). It:
+- calls `https://textora.kayronglobaltech.com/ready` up to three times, 30 seconds apart, and passes only on HTTP 200 with `"databaseConnected":true`;
+- loads the portal page;
+- fails if the TLS certificate has fewer than 14 days left.
+
+A failed run makes GitHub email the account that owns the schedule (GitHub *Settings → Notifications → Actions*). It can also be started by hand from the repository's **Actions** tab (*Run workflow*). GitHub pauses schedules in a public repository after 60 days without commits; re-enable it from the Actions tab if that happens. It is one region and one channel (email): the items below still apply for phone alerts and metrics.
+
+## Delivery-status and payment checks (v20)
+- `hubtel-receipts` (every 2 minutes): asks Hubtel for the status of messages sent in the last 72 hours that have no final status.
+- `payment-reconcile` (every 2 minutes): asks Paystack about pending payments older than 3 minutes; marks prompts not approved within 30 minutes as failed.
+- A worker run is skipped while the previous run of the same worker is still going.
+- `[payments] … held for review` in the logs means Paystack reported success for a different amount or currency. The payment is **not** counted. Compare it in the Paystack dashboard and settle it by hand.
+
 ## What still needs an outside service (G11 open)
 1. Pick a monitoring service that reads Prometheus metrics: Grafana Cloud, Better Stack, a self-hosted Prometheus with Alertmanager, or similar.
 2. Point it at `https://<api>/metrics` with the bearer token, and load `alert-rules.yml`.

@@ -532,3 +532,13 @@ html,body{overflow-x:clip}
 .auth-section .auth-button.secondary:not(:disabled):active{box-shadow:inset 4px 4px 9px #9FB9BF59,inset -4px -4px 9px #FFFFFF!important}
 @media(max-width:560px){.auth-section .auth-card.glass{padding:20px!important}}
 @media (prefers-reduced-transparency: reduce){.auth-section .auth-card.glass{background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.auth-section .auth-card.glass::before,.auth-section .auth-card.glass::after{display:none}}
+
+/* v20 go-live checklist (Platform Owner) */
+.golive-panel{margin-bottom:22px}
+.golive-summary{margin:4px 0 12px;font-size:14px}
+.golive-items{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.golive-items li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 14px;border-radius:14px;border:1px solid rgba(11,93,107,.14);background:rgba(255,255,255,.55)}
+.golive-items li.todo{border-color:rgba(155,44,44,.22)}
+.golive-items li p{margin:4px 0 0;font-size:13px;line-height:1.45}
+.golive-area{font:700 10px 'DM Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.6px;text-transform:uppercase;opacity:.6;margin-left:6px}
+.golive-action{color:#8A4B26}

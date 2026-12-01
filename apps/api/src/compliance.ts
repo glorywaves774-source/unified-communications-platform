@@ -1,5 +1,8 @@
 import type express from 'express';
 import type { Pool } from 'pg';
+import { readinessReport } from './readiness.js';
+import { adapters } from './messaging.js';
+import { collectAdapters } from './engagement.js';
 
 /**
  * Regulatory and commercial readiness register (master spec §14). Platform Owner only.
@@ -26,6 +29,11 @@ export function mountCompliance(app: express.Express, db: Pool, authenticate: ex
       (r.status='approved' AND r.expires_at IS NOT NULL AND r.expires_at < current_date) AS expired,
       (r.status='approved' AND r.expires_at IS NOT NULL AND r.expires_at >= current_date AND r.expires_at < current_date + 60) AS expiring_soon
     FROM compliance_requirements r`;
+
+  // Technical go-live checklist: which real services are connected. Reports presence only, never secret values.
+  app.get('/api/v1/admin/readiness', authenticate, ownerOnly, (_req, res) => {
+    res.json(readinessReport({ sms: Object.keys(adapters), payments: Object.keys(collectAdapters) }));
+  });
 
   app.get('/api/v1/admin/compliance', authenticate, ownerOnly, asyncRoute(async (_req, res) => {
     const rows = (await db.query(`${listSql} ORDER BY r.blocks_launch DESC, r.category, r.code`)).rows;

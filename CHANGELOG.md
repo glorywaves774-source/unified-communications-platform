@@ -216,3 +216,13 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Scoped to the landing sign-in section; the unsubscribe and payment pages are unchanged. Solid card for reduced transparency.
 - Checked: axe 0 violations across 16 views; sign-in 9/9; account security 18/18; workspace 39/39; no overflow at 390 px.
 
+
+## M11 Candidate v20.0 — Real providers ready, go-live checklist (v1.9.0)
+- **SMS: Arkesel and Hubtel.** Adapters send through the real provider when its credentials are set (`ARKESEL_API_KEY`, or `HUBTEL_SMS_CLIENT_ID` + `HUBTEL_SMS_CLIENT_SECRET`) and `SMS_DEFAULT_PROVIDER` names it. A provider is offered only when its credentials are present. `ARKESEL_SANDBOX=true` tests without delivering.
+- **Delivery reports fixed and secured.** The old receipt endpoint could not see any message (no tenant context under row-level security), was blocked by the CSRF check for outside callers, and anyone with a CSRF token pair could post fake receipts. It now accepts Arkesel's `?sms_id=&status=` callback (GET or POST) authenticated by a per-provider token in the address, or the shared `X-Webhook-Secret`; runs as the platform; never downgrades a final status; keeps every report; and is exempt from the per-IP limit so bulk reports are not lost. Hubtel documents no callback, so its statuses are fetched every 2 minutes.
+- **Payments: Paystack mobile money** (MTN MoMo, Telecel Cash, AirtelTigo Money). Charges in pesewas with the payer's local number. `POST /api/v1/webhooks/paystack` checks the newer `Paystack-Signature` (timestamped, 5-minute window) or the older `X-Paystack-Signature` over the exact bytes received. Money is counted only when amount and currency match; a mismatch is held for review. A worker asks Paystack about pending payments every 2 minutes (missed webhooks) and fails prompts not approved within 30 minutes.
+- **Production rules.** With `NODE_ENV=production`, start-up refuses the test SMS provider, test payments, Arkesel sandbox, preview test numbers and a short webhook secret (fake email was already refused). Unset `COLLECTIONS_PROVIDER` means no payments in production instead of test payments.
+- **Go-live checklist** for the Platform Owner (Compliance page, `GET /api/v1/admin/readiness`): which real services are connected, never their values.
+- **Workers** no longer start a run while the previous one is still going (slow providers).
+- **Uptime monitoring** without a new account: `.github/workflows/uptime.yml` checks `/ready`, the portal and the certificate every 15 minutes; failures email the schedule's owner.
+- Migration `021_real_providers.sql`. Tests: 144 (27 new: `providers.test.ts` 17, `providers.db.test.ts` 10). See `docs/GO_LIVE.md`.

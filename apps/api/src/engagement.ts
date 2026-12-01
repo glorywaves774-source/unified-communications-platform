@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { renderMessage } from './messaging.js';
+import { configureCollectAdapters, paystackOutcome, paystackVerify } from './paystack.js';
+import { installTenantRlsContext, runWithTenantContext } from './tenant-context.js';
 
 /* ------------------------------------------------------------------ *
  * Ghana mobile networks                                                *
@@ -25,11 +27,15 @@ export const money = (v: unknown) => { const n = typeof v === 'string' ? Number(
 export interface CollectRequest { reference: string; phone: string; network: string; amount: number; description: string }
 export interface CollectAdapter { requestPayment(r: CollectRequest): Promise<{ status: 'pending' | 'failed'; reason?: string }> }
 export const mockCollectRequests: CollectRequest[] = [];
-/** Real adapters (MTN MoMo, Telecel Cash, AirtelTigo Money or a licensed aggregator) are added once agreements exist. */
+/** Paystack (a licensed payment service provider) is registered when PAYSTACK_SECRET_KEY is set; see paystack.ts. */
 export const collectAdapters: Record<string, CollectAdapter> = {
   mock: { async requestPayment(r) { if (process.env.NODE_ENV !== 'production') { mockCollectRequests.push(r); if (mockCollectRequests.length > 500) mockCollectRequests.shift(); } return { status: 'pending' }; } },
 };
-export const collectProvider = () => process.env.COLLECTIONS_PROVIDER || 'mock';
+configureCollectAdapters(collectAdapters);
+/** Re-reads payment provider credentials (tests change the environment). */
+export const reconfigureCollectAdapters = () => configureCollectAdapters(collectAdapters);
+/** Test payments outside production; in production nothing is collected until a real provider is chosen. */
+export const collectProvider = () => process.env.COLLECTIONS_PROVIDER || (process.env.NODE_ENV === 'production' ? 'none' : 'mock');
 
 /** Creates a pending collection and asks the provider to prompt the payer's phone. */
 export async function startCollection(client: PoolClient, c: { tenantId: string; source: 'invoice' | 'link' | 'ussd'; invoiceId?: string | null; linkId?: string | null; ussdSessionId?: string | null; phone: string; name?: string | null; network: string; amount: number; description: string }) {
@@ -192,3 +198,57 @@ export const START_WORDS = ['START'];
 export const firstWord = (body: string) => (body.trim().split(/\s+/)[0] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const secondWord = (body: string) => (body.trim().split(/\s+/)[1] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 export const personalise = renderMessage;
+
+/* ------------------------------------------------------------------ *
+ * Paystack: catching up on missed webhooks                             *
+ * ------------------------------------------------------------------ */
+const asPlatform = <T>(fn: () => Promise<T>) => runWithTenantContext({ tenantId: null, isPlatformOwner: true }, fn);
+
+/**
+ * Asks Paystack about pending payments that have had time to finish (payers have 3 minutes to approve).
+ * Settles them exactly as a webhook would; a payment still unfinished after 30 minutes is marked failed.
+ */
+export function runPaystackReconcileOnce(db: Pool, limit = 25) {
+  if (!process.env.PAYSTACK_SECRET_KEY) return Promise.resolve({ checked: 0, settled: 0 });
+  installTenantRlsContext(db);
+  return asPlatform(async () => {
+    const client = await db.connect();
+    let due: Array<{ id: string; provider_reference: string; amount: string; created_at: Date }>;
+    try {
+      await client.query('BEGIN');
+      due = (await client.query(`SELECT id, provider_reference, amount, created_at FROM collections
+          WHERE provider_code='paystack' AND status='pending' AND failure_reason IS DISTINCT FROM 'amount_mismatch_review'
+            AND created_at < now() - interval '3 minutes' AND created_at > now() - interval '7 days'
+            AND (provider_checked_at IS NULL OR provider_checked_at < now() - interval '3 minutes')
+          ORDER BY provider_checked_at NULLS FIRST, created_at LIMIT $1 FOR UPDATE SKIP LOCKED`, [limit])).rows;
+      if (due.length) await client.query(`UPDATE collections SET provider_checked_at=now() WHERE id = ANY($1::uuid[])`, [due.map(d => d.id)]);
+      await client.query('COMMIT');
+    } catch (e) { await client.query('ROLLBACK'); throw e; } finally { client.release(); }
+    let settled = 0;
+    for (const c of due) {
+      const data = await paystackVerify(c.provider_reference).catch(() => null);
+      if (!data) continue;                                   // Paystack unreachable: try again next time
+      const outcome = paystackOutcome(data, Number(c.amount));
+      if (outcome.status === 'successful' || outcome.status === 'failed') {
+        const r = await completeCollection(db, c.id, outcome); if (r?.changed) settled++;
+      } else if (outcome.status === 'review') {
+        await db.query(`UPDATE collections SET failure_reason=$2 WHERE id=$1 AND status='pending'`, [c.id, outcome.reason]);
+        console.error(`[payments] ${c.provider_reference}: Paystack reports success but the amount or currency differs; held for review.`);
+      } else if (Date.now() - new Date(c.created_at).getTime() > 30 * 60_000) {
+        const r = await completeCollection(db, c.id, { status: 'failed', reason: 'not_approved_in_time' }); if (r?.changed) settled++;
+      }
+    }
+    return { checked: due.length, settled };
+  });
+}
+
+/** Background payment checks in the API process (not in tests). */
+export function startPaymentWorkers(db: Pool) {
+  let running = false;
+  const t = setInterval(async () => {
+    if (running) return; running = true;
+    try { await runPaystackReconcileOnce(db); } catch (e) { console.error('[worker:payment-reconcile]', (e as Error).message); } finally { running = false; }
+  }, 2 * 60_000);
+  t.unref();
+  return () => clearInterval(t);
+}

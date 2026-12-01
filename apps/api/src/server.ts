@@ -1,13 +1,14 @@
 import './env.js';
 import { createApp, pool } from './app.js';
 import { startMessagingWorkers } from './messaging.js';
+import { startPaymentWorkers } from './engagement.js';
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 4100); // PORT is set by hosts such as Render
 const app = createApp();
 app.listen(port, '0.0.0.0', () => {
   console.log(`UCP API listening on http://localhost:${port}`);
 });
-if (process.env.MESSAGING_WORKERS !== 'false') startMessagingWorkers(pool);
+if (process.env.MESSAGING_WORKERS !== 'false') { startMessagingWorkers(pool); startPaymentWorkers(pool); }
 // Preview only: a few clearly labelled TEST numbers so the virtual-number screens can be tried.
 // They are free, never dialled and refused in production.
 if (process.env.PREVIEW_TEST_NUMBERS === 'true' && process.env.NODE_ENV !== 'production') {

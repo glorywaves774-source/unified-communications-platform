@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BadgeCent, Building2, Database, PhoneIncoming, CheckCircle2, Circle, Code2, Headset, Inbox, LayoutDashboard, LogOut, Menu, MessageSquareText, Phone, PhoneCall, Settings, ShieldCheck, Wallet, X, Zap } from 'lucide-react';
 import { apiFetch, clearFlash, peekFlash } from './api';
-import { CompliancePanel, ContactCentrePanel, IvrPanel, OmnichannelPanel, ResellerPanel, SecurityPanel, SmsPanel, VoiceBroadcastPanel, WalletPanel, type AuthState } from './App';
+import { CompliancePanel, ContactCentrePanel, GoLiveChecklist, IvrPanel, OmnichannelPanel, ResellerPanel, SecurityPanel, SmsPanel, VoiceBroadcastPanel, WalletPanel, type AuthState } from './App';
 import { MessagingStudio } from './MessagingStudio';
 import { TwoWayPanel, UssdPanel } from './EngagementPanels';
 import { PaymentsPanel } from './PaymentsPanel';
@@ -50,7 +50,7 @@ export function Workspace({ auth, setAuth, memberships, config, onLogout }: { au
     case 'billing': body = <WalletPanel auth={auth} />; break;
     case 'reseller': body = <ResellerPanel auth={auth} />; break;
     case 'settings': body = <SecurityPanel auth={auth} onChange={patch => setAuth({ ...auth, user: { ...auth.user, ...patch } })} />; break;
-    case 'compliance': body = <CompliancePanel />; break;
+    case 'compliance': body = <><GoLiveChecklist /><CompliancePanel /></>; break;
   }
 
   return <div className="app-shell">

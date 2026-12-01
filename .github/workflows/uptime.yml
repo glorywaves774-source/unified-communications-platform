@@ -1,0 +1,55 @@
+name: Uptime (textora.kayronglobaltech.com)
+
+# An outside check that needs no extra account: every 15 minutes GitHub asks the live site whether it is up and
+# its database is reachable, and whether its certificate has at least 14 days left. A failed run sends GitHub's
+# "workflow run failed" email to the account that owns this schedule (Settings > Notifications > Actions).
+# GitHub may start scheduled runs a few minutes late, and pauses schedules in a public repository after 60 days
+# without any commit; re-enable it from the Actions tab if that happens. See docs/MONITORING.md.
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+env:
+  SITE: https://textora.kayronglobaltech.com
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Site is up and its database is reachable (/ready)
+        run: |
+          # Three tries, 30 seconds apart, so a deploy restart is not reported as an outage.
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o ready.json -w '%{http_code}' --max-time 20 "$SITE/ready" || echo 000)
+            if [ "$code" = "200" ] && grep -q '"databaseConnected":true' ready.json; then
+              echo "OK on attempt $attempt: $(cat ready.json)"; exit 0
+            fi
+            echo "::warning::attempt $attempt: HTTP $code $(head -c 200 ready.json 2>/dev/null)"
+            sleep 30
+          done
+          echo "::error::$SITE/ready failed three times in a row. Check the Render dashboard (Events and Logs) and docs/MONITORING.md."
+          exit 1
+
+      - name: Portal page loads
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE/" || echo 000)
+          [ "$code" = "200" ] || { echo "::error::$SITE/ answered HTTP $code"; exit 1; }
+
+      - name: Certificate valid for at least 14 more days
+        run: |
+          host=${SITE#https://}
+          end=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate | cut -d= -f2)
+          [ -n "$end" ] || { echo "::error::could not read the certificate for $host"; exit 1; }
+          days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 ))
+          echo "Certificate for $host expires $end ($days days)"
+          [ "$days" -ge 14 ] || { echo "::error::certificate for $host expires in $days days"; exit 1; }

@@ -5,6 +5,7 @@ import { requirePermission, writeAudit } from './auth.js';
 import { runWithTenantContext } from './tenant-context.js';
 import { appBaseUrl } from './email.js';
 import { normalisePhone, maskPhone } from './messaging.js';
+import { paystackOutcome, paystackSignatureValid } from './paystack.js';
 import {
   NETWORKS, NETWORK_NAMES, START_WORDS, STARTER_USSD, STOP_WORDS, collectProvider, completeCollection, detectNetwork, firstWord, money,
   personalise, publicCode, secondWord, startCollection, ussdStep, validateUssd, type UssdDefinition, type UssdState,
@@ -406,6 +407,33 @@ export function mountEngagement(app: express.Express, db: Pool, authenticate: ex
     });
     if (r === 'wrong_provider') return res.status(409).json({ error: 'provider_mismatch' });
     res.json({ received: true, changed: Boolean((r as any)?.changed) });
+  }));
+
+  /**
+   * Paystack webhook. Authenticated by Paystack's signature over the exact bytes received (see paystack.ts).
+   * Answers 200 quickly once the signature is good; the payment is only counted when the amount and currency match.
+   */
+  app.post('/api/v1/webhooks/paystack', asyncRoute(async (req, res) => {
+    if (!process.env.PAYSTACK_SECRET_KEY) return res.status(503).json({ error: 'webhook_not_configured' });
+    if (!paystackSignatureValid((req as any).rawBody, name => req.get(name) || undefined)) return res.status(401).json({ error: 'invalid_signature' });
+    const event = String(req.body?.event || ''); const data = req.body?.data || {};
+    const ref = String(data.reference || '');
+    if (!['charge.success', 'charge.failed'].includes(event) || !/^(TXR|UCP)[0-9A-F]{16}$/.test(ref)) return res.json({ received: true, ignored: true });
+    const target = (await db.query('SELECT * FROM collection_for_reference($1)', [ref])).rows[0];
+    if (!target) return res.json({ received: true, ignored: true });
+    const r = await asTenant(target.tenant_id, async () => {
+      const c = (await db.query('SELECT id, provider_code, amount, status FROM collections WHERE id=$1', [target.collection_id])).rows[0];
+      if (!c || c.provider_code !== 'paystack') return 'wrong_provider' as const;
+      const outcome = event === 'charge.failed' ? { status: 'failed' as const, reason: 'paystack_failed' } : paystackOutcome(data, Number(c.amount));
+      if (outcome.status === 'review') {
+        await db.query(`UPDATE collections SET failure_reason=$2 WHERE id=$1 AND status='pending'`, [c.id, outcome.reason]);
+        console.error(`[payments] ${ref}: Paystack reports success but the amount or currency differs; held for review.`);
+        return 'review' as const;
+      }
+      if (outcome.status === 'pending') return 'pending' as const;
+      return completeCollection(db, c.id, outcome);
+    });
+    res.json({ received: true, changed: typeof r === 'object' && Boolean(r?.changed), ...(typeof r === 'string' ? { note: r } : {}) });
   }));
 
   /* ---- Public pay page (no sign-in): customers pay an invoice or payment link ---- */

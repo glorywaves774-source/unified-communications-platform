@@ -22,7 +22,12 @@ export function mountMessaging(app: express.Express, db: Pool, authenticate: exp
   const tenantOf = (req: express.Request, res: express.Response) => {
     const t = req.auth?.tenantId; if (!t) { res.status(409).json({ error: 'organisation_required', message: 'Select an organisation first.' }); return null; } return t;
   };
-  const provider = async (code?: string) => (await db.query(`SELECT * FROM sms_providers WHERE code=$1 AND status IN ('active','degraded')`, [code || process.env.SMS_DEFAULT_PROVIDER || 'mock'])).rows[0] || null;
+  // A provider is only offered when its adapter is registered (credentials present); the test provider never in production.
+  const provider = async (code?: string) => {
+    const row = (await db.query(`SELECT * FROM sms_providers WHERE code=$1 AND status IN ('active','degraded')`, [code || process.env.SMS_DEFAULT_PROVIDER || 'mock'])).rows[0];
+    if (!row || !adapters[row.adapter_type] || (row.adapter_type === 'mock' && process.env.NODE_ENV === 'production')) return null;
+    return row;
+  };
   async function bucket(scope: string, identity: string, windowMs: number) {
     const ws = Math.floor(Date.now() / windowMs) * windowMs;
     const r = await db.query(`INSERT INTO rate_limit_buckets(bucket_key,window_started_at,request_count,expires_at) VALUES($1,to_timestamp($2/1000.0),1,to_timestamp(($2+$3)/1000.0))

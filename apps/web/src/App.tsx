@@ -197,6 +197,24 @@ export function SecurityPanel({auth,onChange}:{auth:AuthState;onChange:(patch:Pa
   </section>;
 }
 
+/** Platform Owner: which real services are connected (email, SMS, payments, production mode, monitoring, backups). */
+export function GoLiveChecklist() {
+  const [data,setData]=useState<any>(null); const [error,setError]=useState('');
+  useEffect(()=>{apiFetch('/api/v1/admin/readiness').then(setData).catch(e=>setError(e instanceof Error?e.message:'Could not load the checklist.'))},[]);
+  const done=data?data.items.filter((i:any)=>i.ok).length:0;
+  return <section className="billing-panel glass golive-panel" aria-labelledby="golive-heading">
+    <div className="billing-head"><div><div className="eyebrow">PLATFORM OWNER · TECHNICAL GO-LIVE</div><h2 id="golive-heading">Real services <em>connected?</em></h2><p>What Textora is actually using right now. Settings are entered in the hosting dashboard; this list only shows whether they are present, never their values.</p></div><ShieldCheck size={34}/></div>
+    {error&&<p className="form-message" role="alert">{error}</p>}
+    {!data?(!error&&<p className="empty-copy">Loading…</p>):<>
+      <p className="golive-summary"><strong>{done} of {data.items.length}</strong> ready · running in <b>{data.environment}</b> mode{data.ready?' · ready for production':''}</p>
+      <ul className="golive-items">{data.items.map((i:any)=><li key={i.key} className={i.ok?'ok':'todo'}>
+        <span className={i.ok?'pill on':'pill'}>{i.ok?'Ready':'To do'}</span>
+        <div><b>{i.label}</b> <span className="golive-area">{i.area}</span><p>{i.detail}</p>{!i.ok&&i.action&&<p className="golive-action">{i.action}</p>}</div>
+      </li>)}</ul>
+    </>}
+  </section>;
+}
+
 const COMPLIANCE_STATUS:Record<string,string>={not_started:'Not started',in_preparation:'In preparation',submitted:'Submitted',under_review:'Under review',approved:'Approved',rejected:'Rejected',not_applicable:'Not applicable'};
 export function CompliancePanel() {
   const [data,setData]=useState<any>(null); const [selected,setSelected]=useState<string>(''); const [detail,setDetail]=useState<any>(null);

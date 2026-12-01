@@ -3,6 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import { installTenantRlsContext, runWithTenantContext } from './tenant-context.js';
 import { appBaseUrl } from './email.js';
 import { runNumberRenewalsOnce } from './numbers.js';
+import { configureSmsAdapters, runHubtelReceiptsOnce } from './sms-providers.js';
 
 /* ------------------------------------------------------------------ *
  * Phone numbers                                                        *
@@ -90,8 +91,11 @@ const mockAdapter: SmsAdapter = {
     return { status: 'accepted', providerMessageId, raw: { provider: 'mock', accepted: true } };
   },
 };
-/** Real provider adapters (Arkesel, Hubtel, ...) are added here once accounts and credentials exist. */
+/** Real providers (Arkesel, Hubtel) are registered here when their credentials are set; see sms-providers.ts. */
 export const adapters: Record<string, SmsAdapter> = { mock: mockAdapter };
+configureSmsAdapters(adapters);
+/** Re-reads provider credentials (tests change the environment). */
+export const reconfigureSmsAdapters = () => configureSmsAdapters(adapters);
 
 /* ------------------------------------------------------------------ *
  * Campaign queueing (shared by "send now", the scheduler and automations) *
@@ -222,14 +226,21 @@ export function runBirthdaysOnce(db: Pool, now = new Date()) {
 
 /** Starts background workers in the API process (not in tests). */
 export function startMessagingWorkers(db: Pool) {
-  const safe = (name: string, fn: () => Promise<unknown>) => async () => { try { await fn(); } catch (e) { console.error(`[worker:${name}]`, (e as Error).message); } };
+  // A run that is still going (for example a slow SMS provider) is never started again on top of itself.
+  const busy = new Set<string>();
+  const safe = (name: string, fn: () => Promise<unknown>) => async () => {
+    if (busy.has(name)) return;
+    busy.add(name);
+    try { await fn(); } catch (e) { console.error(`[worker:${name}]`, (e as Error).message); } finally { busy.delete(name); }
+  };
   const timers = [
     setInterval(safe('scheduler', () => runSchedulerOnce(db)), 30_000),
     setInterval(safe('dispatch', () => runDispatchOnce(db)), 10_000),
     setInterval(safe('birthdays', () => runBirthdaysOnce(db)), 5 * 60_000),
     setInterval(safe('number-renewals', () => runNumberRenewalsOnce(db)), 60 * 60_000),
+    setInterval(safe('hubtel-receipts', () => runHubtelReceiptsOnce(db)), 2 * 60_000),
   ];
   for (const t of timers) t.unref();
-  console.log('[workers] messaging scheduler, dispatcher, birthday automation and number renewals started');
+  console.log(`[workers] messaging scheduler, dispatcher, birthday automation, number renewals, and delivery-status checks started (SMS providers: ${Object.keys(adapters).join(', ')})`);
   return () => timers.forEach(clearInterval);
 }

@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { installTenantRlsContext } from './tenant-context.js';
 import { mountAccountSecurity, type AccountSecurityHooks } from './account-security.js';
+import { applyDeliveryReceipt, arkeselStatus, receiptAuthorised } from './sms-providers.js';
 import { assertEmailConfiguration, emailTransportName } from './email.js';
 import { emailVerificationRequired } from './verification-policy.js';
 import { metricsMiddleware, metricsRoute } from './metrics.js';
@@ -14,7 +15,9 @@ import { mountCompliance } from './compliance.js';
 import { mountMessaging } from './messaging-routes.js';
 import { mountEngagement } from './engagement-routes.js';
 import { mountNumbers } from './numbers-routes.js';
-import { normalisePhone } from './messaging.js';
+import { adapters as smsAdapters, normalisePhone } from './messaging.js';
+import { collectAdapters } from './engagement.js';
+import { assertProviderConfiguration } from './readiness.js';
 import { authMiddleware, createAccessToken, createRefreshToken, hashOpaque, hashPassword, refreshExpiry, verifyPassword, writeAudit, requirePermission } from './auth.js';
 
 const { Pool: PgPool } = pg;
@@ -44,6 +47,7 @@ const asyncRoute=(fn:(req:express.Request,res:express.Response,next:express.Next
 export function createApp(db:Pool=pool) {
   installTenantRlsContext(db);
   assertEmailConfiguration();
+  assertProviderConfiguration({ sms: Object.keys(smsAdapters), payments: Object.keys(collectAdapters) });
   let accountSecurity: AccountSecurityHooks | undefined;
   const app=express();
   app.disable('x-powered-by');
@@ -51,7 +55,8 @@ export function createApp(db:Pool=pool) {
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' }, referrerPolicy: { policy: 'no-referrer' } }));
   const allowedOrigins=(process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || 'http://localhost:5173').split(',').map(v=>v.trim()).filter(Boolean);
   app.use(cors({origin:(origin,callback)=>{ if(!origin || allowedOrigins.includes(origin)) return callback(null,true); return callback(new Error('Origin is not allowed by CORS')); },credentials:true,methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Idempotency-Key','X-Request-ID','X-CSRF-Token'],exposedHeaders:['X-Request-ID','X-CSRF-Token']}));
-  app.use(express.json({limit:process.env.JSON_BODY_LIMIT || '512kb',strict:true}));
+  // Paystack signs the exact bytes it sends, so its webhook keeps a copy of the raw body for the signature check.
+  app.use(express.json({limit:process.env.JSON_BODY_LIMIT || '512kb',strict:true,verify:(req,_res,buf)=>{ if((req as any).originalUrl?.startsWith('/api/v1/webhooks/paystack')) (req as any).rawBody=Buffer.from(buf); }}));
   // Public: tells the portal whether sign-up needs email confirmation and whether real email is connected.
   app.get('/api/v1/auth/config',(_req,res)=>{ res.json({emailVerificationRequired:emailVerificationRequired(),emailConnected:emailTransportName()==='smtp',environment:process.env.NODE_ENV||'development'}); });
   app.get('/api/v1/auth/csrf',(_req,res)=>{
@@ -65,7 +70,8 @@ export function createApp(db:Pool=pool) {
     // API-key endpoints never use cookies, and the unsubscribe page uses a signed link token, so CSRF does not apply.
     if(req.path.startsWith('/dev/') || req.path==='/public/unsubscribe') return next();
     // Provider callbacks authenticate with PROVIDER_WEBHOOK_SECRET; public pay pages use no cookies.
-    if(/^\/webhooks\/(sms-inbound|ussd|payments|voice-inbound|voice-status)\//.test(req.path) || req.path.startsWith('/public/pay/')) return next();
+    // SMS delivery reports carry a secret token; Paystack webhooks carry Paystack's signature.
+    if(/^\/webhooks\/((sms|sms-inbound|ussd|payments|voice-inbound|voice-status)\/|paystack$)/.test(req.path) || req.path.startsWith('/public/pay/')) return next();
     const origin=req.get('origin');
     if(origin&&!allowedOrigins.includes(origin)) return res.status(403).json({error:'csrf_origin_rejected',message:'Request origin is not allowed.'});
     const cookie=cookieValue(req,'ucp_csrf'); const header=req.get('x-csrf-token');
@@ -81,7 +87,9 @@ export function createApp(db:Pool=pool) {
   // Per-IP API requests per minute (default 240). Raise only for controlled load tests.
   const apiLimit=Math.max(1,Number(process.env.API_RATE_LIMIT_PER_MINUTE||240));
   app.use('/api/v1', asyncRoute(async(req,res,next)=>{
-    if(req.path==='/' || req.path==='/auth/csrf') { next(); return; }
+    // Provider callbacks come in bursts from a few addresses (one delivery report per message) and are
+    // authenticated before any database work, so the per-IP limit would only lose genuine reports.
+    if(req.path==='/' || req.path==='/auth/csrf' || req.path.startsWith('/webhooks/sms/') || req.path==='/webhooks/paystack') { next(); return; }
     const now=Date.now(); const windowMs=60_000; const windowStart=Math.floor(now/windowMs)*windowMs;
     const identity=crypto.createHash('sha256').update(String(req.ip||req.socket.remoteAddress||'unknown')).digest('hex');
     const bucketKey=`api:${identity}:${windowStart}`;
@@ -588,13 +596,26 @@ export function createApp(db:Pool=pool) {
 
   app.get('/api/v1/sms/campaigns/:id/messages',authenticate,requirePermission('sms:read'),asyncRoute(async(req,res)=>{ const tenantId=ensureSmsTenant(req,res); if(!tenantId)return; const rows=await db.query(`SELECT m.id,m.phone_number,m.sender,m.status,m.provider_message_id,m.error_code,m.queued_at,m.submitted_at,m.delivered_at,m.failed_at,m.created_at FROM sms_messages m WHERE m.campaign_id=$1 AND m.tenant_id=$2 ORDER BY m.created_at DESC LIMIT 500`,[req.params.id,tenantId]); res.json({messages:rows.rows}); }));
 
-  // Provider webhook lifecycle. The mock endpoint is local-only; real adapters must validate provider signatures before calling this service.
-  app.post('/api/v1/webhooks/sms/:providerCode',asyncRoute(async(req,res)=>{
-    const provider=(await db.query('SELECT * FROM sms_providers WHERE code=$1 AND status IN (\'active\',\'degraded\')',[req.params.providerCode])).rows[0];
-    if(!provider)return res.status(404).json({error:'provider_not_found'});
-    const providerMessageId=String(req.body?.providerMessageId||''); const status=String(req.body?.status||'');
-    if(!providerMessageId||!['accepted','delivered','failed','expired'].includes(status))return res.status(400).json({error:'invalid_receipt'});
-    const client=await db.connect(); try { await client.query('BEGIN'); const msg=(await client.query(`SELECT * FROM sms_messages WHERE provider_id=$1 AND provider_message_id=$2 FOR UPDATE`,[provider.id,providerMessageId])).rows[0]; if(!msg){await client.query('ROLLBACK');return res.status(404).json({error:'message_not_found'});} await client.query(`INSERT INTO sms_delivery_receipts(message_id,provider_id,provider_message_id,status,error_code,raw_payload) VALUES($1,$2,$3,$4,$5,$6)`,[msg.id,provider.id,providerMessageId,status,req.body?.errorCode||null,req.body||{}]); const timeField=status==='delivered'?'delivered_at':status==='failed'?'failed_at':null; if(timeField) await client.query(`UPDATE sms_messages SET status=$1,${timeField}=now(),updated_at=now(),error_code=$2,provider_status=$1 WHERE id=$3`,[status,req.body?.errorCode||null,msg.id]); else await client.query(`UPDATE sms_messages SET status=$1,updated_at=now(),provider_status=$1 WHERE id=$2`,[status,msg.id]); await client.query(`UPDATE sms_campaigns c SET status=CASE WHEN NOT EXISTS(SELECT 1 FROM sms_messages m WHERE m.campaign_id=c.id AND m.status IN ('queued','submitted','accepted')) THEN 'completed' ELSE c.status END,completed_at=CASE WHEN NOT EXISTS(SELECT 1 FROM sms_messages m WHERE m.campaign_id=c.id AND m.status IN ('queued','submitted','accepted')) THEN now() ELSE c.completed_at END,updated_at=now() WHERE c.id=$1`,[msg.campaign_id]); await client.query('COMMIT'); res.json({received:true}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();}
+  // Delivery reports. Arkesel calls GET <callback_url>?sms_id=&status= (the address carries a secret token because
+  // Arkesel cannot sign callbacks). Other callers send JSON {providerMessageId,status,errorCode} with X-Webhook-Secret.
+  // Hubtel has no callback: its statuses are fetched by the hubtel-receipts worker.
+  app.all('/api/v1/webhooks/sms/:providerCode',asyncRoute(async(req,res)=>{
+    if(!['GET','POST'].includes(req.method)) return res.status(405).json({error:'method_not_allowed'});
+    const code=String(req.params.providerCode);
+    if(!/^[a-z0-9_-]{2,30}$/.test(code)) return res.status(404).json({error:'provider_not_found'});
+    if((process.env.PROVIDER_WEBHOOK_SECRET||'').length<24) return res.status(503).json({error:'webhook_not_configured',message:'Set PROVIDER_WEBHOOK_SECRET (24+ characters) before connecting a provider.'});
+    if(!receiptAuthorised(code,typeof req.query.token==='string'?req.query.token:undefined,req.get('x-webhook-secret')||undefined)) return res.status(401).json({error:'invalid_webhook_token'});
+    if(code==='mock' && process.env.NODE_ENV==='production') return res.status(404).json({error:'provider_not_found'});
+    const q={...(req.query as Record<string,unknown>),...(req.body&&typeof req.body==='object'?req.body:{})};
+    let providerMessageId=''; let status: 'accepted'|'delivered'|'failed'|'expired'|null=null; let errorCode: string|null=null;
+    if(code==='arkesel'){ providerMessageId=String(q.sms_id||q.id||''); status=arkeselStatus(q.status); if(status==='failed'||status==='expired') errorCode=`arkesel_${String(q.status).toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,40)}`; }
+    else { providerMessageId=String(q.providerMessageId||''); const s=String(q.status||''); status=(['accepted','delivered','failed','expired'] as const).find(v=>v===s)||null; errorCode=typeof q.errorCode==='string'?q.errorCode.slice(0,60):null; }
+    if(!providerMessageId||providerMessageId.length>120||!status) return res.status(400).json({error:'invalid_receipt'});
+    const raw={provider:code,status:String(q.status||'').slice(0,40),...(errorCode?{errorCode}:{})};
+    const outcome=await applyDeliveryReceipt(db,code,providerMessageId,status,errorCode,raw);
+    if(outcome==='unknown_provider') return res.status(404).json({error:'provider_not_found'});
+    // Unknown ids are answered 200 so the provider does not retry a report for a message we never sent.
+    res.json({received:true,recorded:outcome==='recorded'});
   }));
 
   app.post('/api/v1/sms/messages/:id/mock-submit',authenticate,requirePermission('sms:send'),asyncRoute(async(req,res)=>{ const tenantId=ensureSmsTenant(req,res); if(!tenantId)return; const client=await db.connect(); try { await client.query('BEGIN'); const msg=(await client.query(`SELECT * FROM sms_messages WHERE id=$1 AND tenant_id=$2 FOR UPDATE`,[req.params.id,tenantId])).rows[0]; if(!msg){await client.query('ROLLBACK');return res.status(404).json({error:'message_not_found'});} if(msg.provider_id!==(await getSmsProvider('mock'))?.id){await client.query('ROLLBACK');return res.status(409).json({error:'not_mock_provider'});} const providerMessageId=`MOCK-${crypto.randomUUID().slice(0,18).toUpperCase()}`; await client.query(`UPDATE sms_messages SET status='accepted',provider_message_id=$1,submitted_at=now(),updated_at=now(),provider_status='accepted',provider_response=$2 WHERE id=$3`,[providerMessageId,{provider:'mock',accepted:true} ,msg.id]); await client.query('COMMIT'); res.json({messageId:msg.id,status:'accepted',providerMessageId,message:'Mock provider accepted the message. It is not marked delivered until a delivery receipt is processed.'}); } catch(e){await client.query('ROLLBACK');throw e;} finally{client.release();} }));
