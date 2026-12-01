@@ -32,14 +32,8 @@ services:
           property: connectionString
       - key: PREVIEW_DATABASE_NAME
         value: textora
-      # One-time move of the data from the old free shared server. Only copies into an empty
-      # database (see apps/api/src/copy-database.ts); removed once the move is confirmed.
-      - key: COPY_FROM_ADMIN_URL
-        fromDatabase:
-          name: kayron-host-db
-          property: connectionString
-      - key: COPY_FROM_DATABASE_NAME
-        value: ucp_preview
+      # The one-time data move (COPY_FROM_ADMIN_URL / COPY_FROM_DATABASE_NAME) ran on 2026-12-01
+      # and those settings were then deleted from the service. See docs/ONLINE_PREVIEW.md.
       - key: UCP_API_DB_PASSWORD
         generateValue: true
       - key: UCP_MIGRATOR_DB_PASSWORD
