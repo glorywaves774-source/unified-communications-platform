@@ -60,5 +60,10 @@ services:
         value: "true"
       - key: BRAND_NAME
         value: Textora
+      # Public address (custom domain on Render; CNAME textora -> ucp-preview-xxxk.onrender.com in cPanel DNS).
+      - key: APP_BASE_URL
+        value: https://textora.kayronglobaltech.com
+      - key: CORS_ORIGINS
+        value: https://textora.kayronglobaltech.com,https://ucp-preview-xxxk.onrender.com
       - key: LOG_REQUESTS
         value: "true"
