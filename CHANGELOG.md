@@ -204,3 +204,10 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - The text arrows are now drawn connectors (hidden from screen readers); the five channels sit in one row (OMNICHANNEL no longer wraps alone; full width on phones).
 - Off for "reduce motion". Checked: axe 0 violations across 16 views; workspace browser test 39/39 with a new check that the diagram animates. Preview: `tests/v19-evidence/screenshots/architecture-motion.gif`.
 
+## M11 Candidate v19.7 — Glassmorphism and neumorphism (hero and architecture) (v1.8.3)
+- Hero: frosted-glass SMS/Voice/API/Wallet tiles and Textora badge over the teal square (real backdrop blur, light edge and sheen). Neumorphic controls on the left: the badge pill is pressed in; both buttons are raised and press in when clicked; the two feature pills are raised with their icons in pressed-in wells.
+- Architecture: the panel is frosted glass with soft peach and teal light behind the frost; the gateway is a teal glass bar; channel and shared-service chips are raised neumorphic keys, and the one carrying the request presses in, in peach (the animation keyframes were rebuilt so the press is smooth); the foundation row is pressed into the surface; the connectors are grooves the request runs along.
+- Solid surfaces for people who ask their device for reduced transparency.
+- Fix (found while testing): with "reduce motion" on, the hero headline still slid in for 0.6 s because an earlier `!important` rule outranked the switch-off. It no longer moves.
+- Checked: axe 0 violations across 16 views; sign-in test 9/9 (no overflow at 390 px); workspace browser test 39/39.
+

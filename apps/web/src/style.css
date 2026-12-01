@@ -442,3 +442,65 @@ html,body{overflow-x:clip}
 @keyframes infraGlow{0%,30%,100%{border-color:#0B4F5C26;background:#0B4F5C08}8%,18%{border-color:#F7C4A5;background:#FEF3EC}}
 @keyframes infraDot{0%,30%,100%{color:var(--cyan)}8%,18%{color:#9A4520}}
 @keyframes gwShine{0%{background-position:-160% 0}30%,100%{background-position:260% 0}}
+
+/* ===== Glassmorphism + neumorphism (v19.7): hero and architecture =====
+   Glass = frosted, translucent layers over colour (hero tiles and badge on the teal square, the
+   architecture panel, the gateway bar). Neumorphism = soft surfaces raised from (or pressed into)
+   the ice-white background (hero buttons, badge, feature pills; architecture chips and the
+   foundation row). Animated properties are NOT !important so the motion can still drive them. */
+:root{--neu-dark:#9FB9BF59;--neu-light:#FFFFFFE6;--neu-surface:linear-gradient(145deg,#FFFFFF99,#FFFFFF00)}
+
+/* -- Hero, neumorphism (left) -- */
+.hero-copy>.eyebrow{display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;background:#EEF5F6;box-shadow:inset 3px 3px 7px #C6D7DB,inset -3px -3px 7px #FFFFFF}
+.hero-actions{gap:16px!important}
+.hero-actions .button{border-radius:16px!important;height:52px!important;padding:0 22px!important}
+.hero-actions .button:hover{transform:none!important}
+.hero-actions .button:focus-visible{outline:3px solid #F7C4A5;outline-offset:3px}
+.hero-actions .button.primary{box-shadow:7px 7px 16px #B7CBD0,-7px -7px 16px #FFFFFF,inset 1px 1px 0 #FFFFFF33,inset -2px -2px 6px #00000033!important}
+.hero-actions .button.primary:hover{box-shadow:4px 4px 10px #B7CBD0,-4px -4px 10px #FFFFFF,inset 1px 1px 0 #FFFFFF33,inset -2px -2px 6px #00000033!important}
+.hero-actions .button.primary:active{box-shadow:inset 4px 4px 10px #00000047,inset -3px -3px 8px #FFFFFF1F!important}
+.hero-actions .button.secondary{background:linear-gradient(145deg,#F8FBFC,#E8F1F3)!important;border:1px solid #DDE9EC!important;color:var(--teal)!important;box-shadow:7px 7px 16px #C6D7DB,-7px -7px 16px #FFFFFF!important}
+.hero-actions .button.secondary:hover{background:linear-gradient(145deg,#F8FBFC,#E8F1F3)!important;border-color:#DDE9EC!important;box-shadow:4px 4px 10px #C6D7DB,-4px -4px 10px #FFFFFF!important}
+.hero-actions .button.secondary:active{background:#EEF5F6!important;box-shadow:inset 4px 4px 9px #C6D7DB,inset -4px -4px 9px #FFFFFF!important}
+.hero-foot{gap:16px!important}
+.hero-foot span{padding:7px 16px 7px 7px;border-radius:999px;background:linear-gradient(145deg,#F8FBFC,#E8F1F3);box-shadow:5px 5px 12px #C6D7DB,-5px -5px 12px #FFFFFF}
+.hero-foot svg{width:30px;height:30px;padding:7px;box-sizing:border-box;border-radius:50%;background:#EEF5F6;box-shadow:inset 2px 2px 5px #C6D7DB,inset -2px -2px 5px #FFFFFF;color:var(--teal)}
+
+/* -- Hero, glass (right): frosted tiles and badge over the teal square -- */
+.orbital::before{box-shadow:inset 0 1px 0 #FFFFFF40,inset 0 0 0 1px #FFFFFF1F,0 30px 70px -20px #0B4F5C66,0 12px 30px #0B4F5C1F}
+.hero .orbital .node{background:linear-gradient(145deg,#FFFFFFC7,#FFFFFF94)!important;-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);border:1px solid #FFFFFFB3!important;box-shadow:inset 0 1px 0 #FFFFFFE6,inset 0 -1px 1px #FFFFFF59,0 18px 40px #0B2E3540!important}
+.hero .orbital .node::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,#FFFFFF80 0%,#FFFFFF00 45%);pointer-events:none}
+.hero .orbital .node>*{position:relative}
+.hero .orbital .node span{color:var(--ink)!important}
+.hero .orbital .core{background:radial-gradient(circle at 35% 25%,#FFFFFFF2,#FFFFFFBF 72%)!important;-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border:1px solid #FFFFFFD9!important;box-shadow:0 0 0 10px #FFFFFF1A,inset 0 2px 0 #FFFFFF,inset 0 -12px 26px #0B4F5C1F,0 22px 50px #00000033!important}
+
+/* -- Architecture, glass panel with colour behind the frost -- */
+.architecture.glass{position:relative;overflow:hidden;background:linear-gradient(150deg,#FFFFFFB3,#FFFFFF73)!important;-webkit-backdrop-filter:blur(26px) saturate(150%)!important;backdrop-filter:blur(26px) saturate(150%)!important;border:1px solid #FFFFFFCC!important;box-shadow:var(--depth-2),inset 0 1px 0 #FFFFFF,inset 0 0 0 1px #FFFFFF59!important}
+.architecture.glass::before,.architecture.glass::after{content:"";position:absolute;z-index:0;border-radius:50%;filter:blur(50px);pointer-events:none}
+.architecture.glass::before{width:340px;height:340px;left:-90px;bottom:-150px;background:#F7C4A5;opacity:.5}
+.architecture.glass::after{width:380px;height:380px;right:-100px;top:-160px;background:#12707F;opacity:.22}
+.architecture>*{position:relative;z-index:1}
+/* Gateway: teal glass bar */
+.architecture .gateway{background:linear-gradient(100deg,#0B4F5CF2,#12707FE6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid #FFFFFF3D;box-shadow:inset 0 1px 0 0 #FFFFFF40,inset 0 -1px 0 0 #00000026,0 10px 24px 0 #0B4F5C33,0 0 0 0 #F7C4A500}
+/* Chips: raised neumorphic keys; the lit one is pressed in, in peach */
+.architecture .channels span,.architecture .shared span{border:1px solid #FFFFFF99;border-radius:12px;background-color:#EEF5F6;background-image:var(--neu-surface);box-shadow:5px 5px 12px 0 var(--neu-dark),-5px -5px 12px 0 var(--neu-light),inset 0 0 0 0 #E0A88500,inset 0 0 0 0 #FFFFFF00,0 0 0 0 #F7C4A500}
+/* Foundation row: pressed into the surface */
+.architecture .infra{background-color:#EAF2F4;border:1px solid #FFFFFF80;box-shadow:inset 4px 4px 10px 0 var(--neu-dark),inset -4px -4px 10px 0 var(--neu-light),0 0 0 0 #F7C4A500}
+/* Connectors: grooves the request travels along */
+.stack-arrow::before{width:5px;border-radius:5px;background:#E3EDEF;box-shadow:inset 1px 1px 2px #9FB9BF99,inset -1px -1px 2px #FFFFFF}
+.stack-arrow::after{margin-left:-4px}
+/* The motion keyframes, redefined for the new surfaces (the last definition of a name wins) */
+@keyframes chipTurn5{0%,6%,100%{background-color:#EEF5F6;border-color:#FFFFFF99;box-shadow:5px 5px 12px 0 var(--neu-dark),-5px -5px 12px 0 var(--neu-light),inset 0 0 0 0 #E0A88500,inset 0 0 0 0 #FFFFFF00,0 0 0 0 #F7C4A500}1.5%,4%{background-color:#FCE3D3;border-color:#F7C4A5;box-shadow:0 0 0 0 #9FB9BF00,0 0 0 0 #FFFFFF00,inset 3px 3px 8px 0 #E0A88570,inset -3px -3px 8px 0 #FFFFFFCC,0 0 0 3px #F7C4A540}}
+@keyframes chipTurn3{0%,10%,100%{background-color:#EEF5F6;border-color:#FFFFFF99;box-shadow:5px 5px 12px 0 var(--neu-dark),-5px -5px 12px 0 var(--neu-light),inset 0 0 0 0 #E0A88500,inset 0 0 0 0 #FFFFFF00,0 0 0 0 #F7C4A500}2.5%,6.5%{background-color:#FCE3D3;border-color:#F7C4A5;box-shadow:0 0 0 0 #9FB9BF00,0 0 0 0 #FFFFFF00,inset 3px 3px 8px 0 #E0A88570,inset -3px -3px 8px 0 #FFFFFFCC,0 0 0 3px #F7C4A540}}
+@keyframes gatewayGlow{0%,30%,100%{box-shadow:inset 0 1px 0 0 #FFFFFF40,inset 0 -1px 0 0 #00000026,0 10px 24px 0 #0B4F5C33,0 0 0 0 #F7C4A500}8%{box-shadow:inset 0 1px 0 0 #FFFFFF40,inset 0 -1px 0 0 #00000026,0 10px 26px 0 #0B4F5C38,0 0 0 4px #F7C4A580}}
+@keyframes infraGlow{0%,30%,100%{background-color:#EAF2F4;border-color:#FFFFFF80;box-shadow:inset 4px 4px 10px 0 var(--neu-dark),inset -4px -4px 10px 0 var(--neu-light),0 0 0 0 #F7C4A500}8%,18%{background-color:#FDEBDF;border-color:#F7C4A5;box-shadow:inset 4px 4px 10px 0 #E0A88559,inset -4px -4px 10px 0 var(--neu-light),0 0 0 3px #F7C4A540}}
+
+/* People who ask for less transparency get solid surfaces */
+@media (prefers-reduced-transparency: reduce){
+  .architecture.glass{background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .architecture.glass::before,.architecture.glass::after{display:none}
+  .hero .orbital .node,.hero .orbital .core{background:#FFFFFF!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+@media(max-width:560px){.hero-actions{gap:12px!important;flex-wrap:wrap;justify-content:center}.hero-actions .button{height:50px!important;padding:0 16px!important}.hero-foot{gap:12px!important}}
+/* Reduce motion also stops the headline slide-in (an earlier !important rule outranked the global switch-off) */
+@media (prefers-reduced-motion: reduce){.hero-copy>h1,.hero-copy>.lead{animation:none!important}}
