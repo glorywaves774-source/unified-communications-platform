@@ -367,3 +367,29 @@ html,body{overflow-x:clip}
 .nav-signout{color:#FFFFFF!important;border-color:#FFFFFF59!important;background:transparent!important}
 .nav-signout:hover{background:#FFFFFF14!important}
 .app-nav a:focus-visible,.nav a:focus-visible,.nav-signout:focus-visible{outline:2px solid #FFFFFF!important;outline-offset:2px}
+
+/* ===== Hero square (v19.4, option A: deep teal). The orbit, badge and tiles sit on top of it. ===== */
+.hero{min-height:600px}
+.orbital{height:520px!important;isolation:isolate}
+.orbital::before,.orbital::after{content:"";position:absolute;z-index:0;width:min(460px,88%);aspect-ratio:1/1;border-radius:40px;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-3deg);pointer-events:none;transition:translate .6s cubic-bezier(.2,.7,.2,1)}
+.orbital::before{background:linear-gradient(145deg,#0B4F5C 0%,#12707F 100%);box-shadow:0 30px 70px -20px #0B4F5C66,0 12px 30px #0B4F5C1F}
+.orbital::after{background-image:radial-gradient(circle,#FFFFFF2E 1.2px,transparent 1.6px);background-size:22px 22px;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 40%,transparent 78%);mask-image:radial-gradient(circle at 50% 50%,#000 40%,transparent 78%)}
+/* Depth: the square drifts slightly against the pointer, the layers above drift with it */
+.hero .orbital::before,.hero .orbital::after{translate:calc(var(--px,0) * -10px) calc(var(--py,0) * -8px)}
+.orbital .orbit,.orbital .core,.orbital .node{z-index:2}
+.orbital .core{position:relative;background:radial-gradient(circle at 35% 25%,#FFFFFF,#E3F1F2 75%)!important;border-color:#FFFFFF!important;box-shadow:0 0 0 10px #FFFFFF1A,0 20px 50px #0003!important;animation:none!important}
+.orbital .orbit{border-color:#FFFFFF55!important}
+.orbit-one{width:390px!important;height:270px!important}.orbit-two{width:300px!important;height:390px!important}
+.orbital .node{border:1px solid #FFFFFF!important;box-shadow:0 18px 40px #00000033!important}
+.node-sms{top:40px!important;left:14%!important}.node-voice{top:78px!important;right:9%!important}.node-api{bottom:46px!important;left:13%!important}.node-wallet{bottom:36px!important;right:10%!important}
+@media(max-width:900px){.orbital{height:460px!important}}
+@media(max-width:560px){
+  .orbital{height:400px!important;transform:none!important;margin:10px 0 0!important}
+  .orbital::before,.orbital::after{width:min(300px,82vw);border-radius:30px}
+  .orbit-one{width:250px!important;height:175px!important}.orbit-two{width:195px!important;height:250px!important}
+  .orbital .core{width:118px!important;height:118px!important}
+  .orbital .node{width:64px!important;height:64px!important;border-radius:18px!important}
+  .node-sms{top:28px!important;left:6%!important}.node-voice{top:56px!important;right:5%!important}.node-api{bottom:36px!important;left:6%!important}.node-wallet{bottom:26px!important;right:6%!important}
+}
+@media (prefers-reduced-motion: reduce){.hero .orbital::before,.hero .orbital::after{translate:none!important}}
+@media(max-width:560px){.orbital .core{width:132px!important;height:132px!important}.orbital .core small{letter-spacing:.4px!important;font-size:9.5px!important}.orbital .core b{font-size:14px!important;letter-spacing:1.6px!important}}
