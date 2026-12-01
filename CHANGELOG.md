@@ -194,3 +194,8 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 ## M11 Candidate v19.4 — Hero square (v1.8.3)
 - Home page hero: a tilted deep-teal rounded square (option A of three mockups) sits behind the orbit; the orbit lines, Textora badge and SMS/Voice/API/Wallet tiles sit on top and overhang its edges. The square drifts slightly against the pointer for depth (off for reduce-motion). Phone layout tuned so everything fits.
 - Tablet widths (561–900px): the orbit keeps its desktop width so the tiles overhang the square there too.
+
+## M11 Candidate v19.5 — Paid hosting (v1.8.3)
+- The preview moves off Render's free tier: always-on web service (`0.5c-512mb`) and Textora's own PostgreSQL 16 database (`textora-db`, `0.1c-256mb`, 1 GB, internal access only). Removes the 26 December 2026 expiry and the sleep after 15 minutes idle that paused scheduled work.
+- New one-time data copy at start-up (`apps/api/src/copy-database.ts`): copies only into an empty database, read-only snapshot of the source, one target transaction, schema check, foreign keys re-validated, row counts compared per table. Rehearsed locally on a Render-like server (12,474 rows, 83 tables); evidence in `tests/v19-evidence/hosting-move/`.
+

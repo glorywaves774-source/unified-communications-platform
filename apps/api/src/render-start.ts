@@ -19,6 +19,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { copyDatabaseIfFresh } from './copy-database.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const apiRoot = resolve(here, '..');
@@ -94,7 +95,19 @@ try {
     GRANT ucp_owner TO ucp_migrator;
     GRANT ucp_owner TO CURRENT_USER;`);
   runNode('migrations', 'migrate.js', [], { DATABASE_MIGRATION_URL: migratorUrl });
-  await runSql(adminUrl, 'role hardening', await sqlFile('database/operations/secure_roles.sql'));
+  // One-time move from an old database (e.g. the free shared server) into this one.
+  // Copies only into a fresh database with no accounts; otherwise it does nothing.
+  const copyFromServer = process.env.COPY_FROM_ADMIN_URL || '';
+  const copyFromDb = process.env.COPY_FROM_DATABASE_NAME || '';
+  if (copyFromServer) {
+    if (copyFromDb && !/^[a-z][a-z0-9_]{2,40}$/.test(copyFromDb)) throw new Error('COPY_FROM_DATABASE_NAME must be lowercase letters, digits or _.');
+    const sourceUrl = copyFromDb ? (() => { const u = new URL(copyFromServer); u.pathname = `/${copyFromDb}`; return u.toString(); })() : copyFromServer;
+    if (sourceUrl === adminUrl) throw new Error('COPY_FROM points at this same database.');
+    const sourceSsl = /sslmode=require/.test(sourceUrl) || process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined;
+    const result = await copyDatabaseIfFresh(sourceUrl, adminUrl, { sourceSsl, targetSsl: sslOption });
+    console.log(`[preview-setup] data copy: ${result.reason}`);
+  }
+  await runSql(adminUrl, 'role hardening',await sqlFile('database/operations/secure_roles.sql'));
   await runSql(apiUrl, 'database security checks C1-C6', await sqlFile('tests/db/verify_security.sql'));
 } catch (error: any) {
   console.error(`[preview-setup] FAILED: ${error?.message || error}`);
@@ -102,7 +115,7 @@ try {
 }
 
 process.env.DATABASE_URL = apiUrl;
-delete process.env.DATABASE_ADMIN_URL; delete process.env.UCP_MIGRATOR_DB_PASSWORD;
+delete process.env.DATABASE_ADMIN_URL; delete process.env.UCP_MIGRATOR_DB_PASSWORD; delete process.env.COPY_FROM_ADMIN_URL;
 console.log('[preview-setup] complete; starting API as restricted login ucp_api');
 await import('./server.js');
 

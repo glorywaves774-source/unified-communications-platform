@@ -1,10 +1,10 @@
 # Online preview (Render)
 
-A **test copy** of the platform you can open in a browser without installing anything. It is not production: no real SMS, voice, payment or email provider is connected, and the free database expires after 30 days.
+A **test copy** of the platform you can open in a browser without installing anything. It is not production: no real SMS, voice, payment or email provider is connected. Since 2026-12-01 it runs on paid Render plans (see *Paid hosting* below).
 
 ## Shape
 - **One web service** serves the portal and the API from the same address. The API serves `apps/web/dist` when `WEB_DIST_DIR` is set, so the portal calls the API same-origin.
-- **One PostgreSQL 16 database** (free plan, Frankfurt, the region closest to Ghana).
+- **One PostgreSQL 16 database of its own**, `textora-db` (paid `0.1c-256mb` plan, 1 GB disk, Frankfurt, the region closest to Ghana, no outside access).
 - Start command `node apps/api/dist/render-start.js`. On every boot it:
   1. as Render's database login (owner with CREATEROLE, **not** a superuser): bootstraps the privilege groups and creates or refreshes the `ucp_api` and `ucp_migrator` logins;
   2. applies migrations as `ucp_migrator` → `ucp_owner`;
@@ -34,13 +34,11 @@ The whole sequence was tested locally against a database configured like Render'
 | `COLLECTIONS_PROVIDER` | `mock`: payment collection in test mode, no money moves |
 | `PREVIEW_TEST_NUMBERS` | `true`: eight free TEST numbers (030 000 0101… and 0800 000 101/102) appear under Virtual numbers → Get a number. They are not connected to any network |
 
-## Limits of the free preview
-- The service sleeps after about 15 minutes without traffic. The first visit after that takes up to a minute.
-- The free database expires after 30 days.
+## Limits of the preview
 - Email confirmation is off on the preview because no email service is connected; password-reset links are only visible in Render's logs until one is.
-- The backup drill is not run here. `BYPASSRLS` needs a superuser, which Render's free database does not provide.
+- The backup drill is not run here. `BYPASSRLS` needs a superuser, which Render's managed databases do not provide.
 
-## Shared-server mode (current preview setup, v16)
+## Shared-server mode (v16 to 2026-12-01, replaced by paid hosting)
 Render allows one free database per workspace, and that slot is used by `kayron-host-db`. So `render.yaml` deploys **one free web service** whose `DATABASE_ADMIN_URL` comes from that existing server (`fromDatabase`). The service is told `PREVIEW_DATABASE_NAME=ucp_preview`, and on boot it:
 - creates a **separate database `ucp_preview`** inside the server if it doesn't exist;
 - runs every setup step inside that database only.
@@ -57,3 +55,14 @@ The Kayron database's tables, schema ownership, extensions and data are not modi
 - **Render:** the domain is added under Settings → Custom Domains. It is verified and has its certificate.
 - **Platform settings:** `APP_BASE_URL=https://textora.kayronglobaltech.com`, so links in texts and emails use the domain. `CORS_ORIGINS` lists both addresses.
 
+
+## Paid hosting (2026-12-01)
+- **Web service:** `0.5c-512mb` (Render Starter): always on, so scheduled campaigns, birthday messages and number renewals run on time. The service no longer sleeps.
+- **Database:** `textora-db`, Textora's own server (`0.1c-256mb`, 1 GB disk, PostgreSQL 16, `ipAllowList: []` so only Render services can reach it). It does not expire. `PREVIEW_DATABASE_NAME=textora` points start-up at its database.
+- **Moving the data:** on its first boot against the new database, start-up copied every row from the old `ucp_preview` database (`COPY_FROM_ADMIN_URL` + `COPY_FROM_DATABASE_NAME`), see `apps/api/src/copy-database.ts`. The copy:
+  - only runs into a database with no users and no organisations, so it can never overwrite data; later boots skip it;
+  - reads the old database in one read-only snapshot and writes the new one in one transaction (any error rolls back and the old deploy keeps serving);
+  - refuses if the tables or columns differ, re-validates every foreign key, carries sequences over and compares row counts for every table before committing;
+  - never logs row content.
+- **Rehearsal:** done locally against a second PostgreSQL 16 server set up like Render's (non-superuser owner with CREATEROLE), using the local test database as the source (606 users, 621 organisations, 12,474 rows, 83 tables). Result: 81 tables byte-identical; the other two differed only by rows that start-up writes after the copy (8 preview test numbers and the C6 self-check audit entry). C1–C6 passed, a second boot skipped the copy, the workspace browser test passed 38/38 and the sign-in test 9/9 on the copied database. Logs and fingerprints: `tests/v19-evidence/hosting-move/`.
+- **After the move:** the `COPY_FROM_*` settings were removed. The old `ucp_preview` database on `kayron-host-db` is left untouched and disappears when that free server expires (26 December 2026).
