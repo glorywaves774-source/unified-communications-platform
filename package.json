@@ -1,6 +1,6 @@
 {
   "name": "unified-communications-platform",
-  "version": "1.8.2",
+  "version": "1.8.3",
   "private": true,
   "workspaces": [
     "apps/api",

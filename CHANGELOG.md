@@ -185,3 +185,9 @@ See `V16_MONITORING_COMPLIANCE_REPORT.md`.
 - Product renamed Textora: website and app lockups, page titles, meta description, emails and authenticator label (BRAND_NAME), API name.
 - New payment references start with TXR (existing UCP references still accepted).
 
+## M11 Candidate v19.3 — Legibility and one-colour navigation (v1.8.3)
+- Text enlarged across site and app (body 15–17px, small print 12–13px minimum; previously as small as 8–10px). Secondary text darkened to #3E5860; wide letter-spacing reduced; form labels in plain semibold text; inputs 15px.
+- Headline slides in without fading, so it never appears washed out.
+- Navigation (website top bar and app side menu) in one solid colour: deep teal with white text and icons.
+- All browser suites pass; 0 accessibility violations.
+

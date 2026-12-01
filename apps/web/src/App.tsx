@@ -381,11 +381,11 @@ function App() {
       </div>
     </section>
     <section id="status" className="status-panel reveal">
-      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.8.1: a new look (ice white, deep teal, soft peach) with motion and depth; virtual numbers with call forwarding and opening hours, plus two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
+      <div><div className="eyebrow">DEVELOPMENT ENVIRONMENT</div><h2>Foundation status</h2><p>v1.8.3: a new look (ice white, deep teal, soft peach) with motion and depth; virtual numbers with call forwarding and opening hours, plus two-way SMS, USSD apps and mobile-money payment collection (test mode), on top of bulk SMS, voice, contact centre and billing.</p></div>
       <div className="status-list"><div><span className="status-dot good"/><span>Portal shell</span><b>Available</b></div><div><span className="status-dot good"/><span>API service</span><b>{apiStatus}</b></div><div><span className="status-dot pending"/><span>Database schema</span><b>Migration included</b></div><div><span className="status-dot pending"/><span>SMS / voice carrier links</span><b>Not connected</b></div></div>
     </section>
     <AuthPanel auth={auth} setAuth={setAuth} memberships={memberships} setMemberships={setMemberships} config={config}/>
-    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>TEXT<span className="brand-light">ORA</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.1</span></footer>
+    <footer><div className="brand small-brand"><span className="brand-mark"><Zap size={16}/></span><span>TEXT<span className="brand-light">ORA</span><small>COMMUNICATIONS PLATFORM</small></span></div><span>Stage 12 · M11 · v1.8.3</span></footer>
   </main>;
 }
 export default App;
